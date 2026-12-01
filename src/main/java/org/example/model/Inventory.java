@@ -1,0 +1,20 @@
+package org.example.model;
+
+import org.example.model.items.Item;
+
+import java.util.List;
+
+public class Inventory {
+    private List<Item> items;
+    private int maxSlots;
+    private double maxWeight;
+    private int unlockedSlots;
+
+    public Inventory(List<Item> items, int maxSlots, double maxWeight, int unlockedSlots) {
+        this.items = items;
+        this.maxSlots = maxSlots;
+        this.maxWeight = maxWeight;
+        this.unlockedSlots = unlockedSlots;
+    }
+
+}
