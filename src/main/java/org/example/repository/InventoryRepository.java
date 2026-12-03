@@ -1,92 +1,343 @@
 package org.example.repository;
 
 import org.example.database.DatabaseConnection;
-import org.example.model.items.Item;
+import org.example.model.Inventory;
+import org.example.model.items.*;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
+import java.sql.*;
+import java.util.ArrayList;
+import java.util.List;
 
-//public class InventoryRepository {
-//    public Item findByID(int id) throws SQLException {
-//        String sql = """
-//                SELECT * FROM items WHERE itemID = ?;
-//                """;
-//        try (Connection connection = DatabaseConnection.getConnection();
-//             PreparedStatement statement = connection.prepareStatement(sql)) {
-//            statement.setInt(1, id);
-//            try (ResultSet result = statement.executeQuery()) {
-//                if (result.next()) {
-//                    return new Item(
-//                            result.getInt("itemID"),
-//                            result.getString("itemName"),
-//                            result.getDouble("weight"),
-//                            result.getInt("categoryID"),
-//                            result.getInt("handTypeID"),
-//                            result.getBoolean("stackable")
-//                    );
-//                }
-//            }
-//        }
-//        return null;
-//    }
+public class InventoryRepository {
 
-//    public Item findByID(int id) throws SQLException {
-//        String sql = """
-//            SELECT i.itemID, i.itemName, i.weight, c.categoryName, h.handTypeName
-//            FROM items i
-//            JOIN item_categories c ON c.categoryID = i.categoryID
-//            LEFT JOIN hand_types h ON h.handTypeID = i.handTypeID
-//            WHERE i.itemID = ?;
-//            """;
-//
-//        try (Connection connection = DatabaseConnection.getConnection();
-//             PreparedStatement statement = connection.prepareStatement(sql)) {
-//            statement.setInt(1, id);
-//
-//            try (ResultSet result = statement.executeQuery()) {
-//                if (!result.next()) {
-//                    return null;
-//                }
-//
-//                int itemId = result.getInt("itemID");
-//                String name = result.getString("itemName");
-//                double weight = result.getDouble("weight");
-//                Catagory category = parseCategory(result.getString("categoryName"));
-//
-//                return switch (category) {
-//                    case WEAPONS -> new Weapon(
-//                            itemId, name, weight, category,
-//                            parseHandType(result.getString("handTypeName")));
-//                    case ARMOR -> new Armor(itemId, name, weight, category);
-//                    case TOOLS -> new Tool(itemId, name, weight, category);
-//                    case CONSUMABLES -> new Consumable(itemId, name, weight, category);
-//                    case SPECIALS -> new SpecialItem(itemId, name, weight, category);
-//                };
-//            }
-//        }
-//    }
-//
-//    private static Catagory parseCategory(String name) throws SQLException {
-//        try {
-//            return Catagory.valueOf(name);
-//        } catch (IllegalArgumentException e) {
-//            throw new SQLException("Unknown item category: " + name, e);
-//        }
-//    }
-//
-//    private static HandType parseHandType(String name) throws SQLException {
-//        if (name == null) {
-//            throw new SQLException("Weapon is missing its hand type");
-//        }
-//        try {
-//            return HandType.valueOf(name);
-//        } catch (IllegalArgumentException e) {
-//            throw new SQLException("Unknown hand type: " + name, e);
-//        }
-//    }
-//
-//
-//
-//}
+    public void createInventory(Integer characterID, Inventory inventory) throws SQLException {
+
+        String sql = """
+                INSERT INTO inventory (characterID, maxSlots, unlockedSlots, maxWeight)
+                VALUES (?, ?, ?, ?)
+                """;
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, characterID);
+            statement.setInt(2, inventory.getMaxSlots());
+            statement.setInt(3, inventory.getUnlockedSlots());
+            statement.setDouble(4, inventory.getMaxWeight());
+
+            statement.executeUpdate();
+        }
+    }
+
+
+    public Inventory getInventoryByCharacter(Integer characterID) throws SQLException {
+
+        String sql = """
+                SELECT *
+                FROM inventory
+                WHERE characterID = ?
+                """;
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, characterID);
+
+            try (ResultSet result = statement.executeQuery()) {
+
+                if (result.next()) {
+
+                    int inventoryID = result.getInt("inventoryID");
+
+                    List<Item> items = getInventoryItems(inventoryID);
+
+                    return new Inventory(
+                            items,
+                            result.getInt("maxSlots"),
+                            result.getDouble("maxWeight"),
+                            result.getInt("unlockedSlots")
+                    );
+                }
+            }
+        }
+
+        return null;
+    }
+
+
+    public List<Item> getInventoryItems(Integer inventoryID) throws SQLException {
+
+        String sql = """
+                SELECT items.*, item_categories.categoryName, hand_types.handTypeName
+                FROM inventory_items
+                JOIN items
+                ON inventory_items.itemID = items.itemID
+                JOIN item_categories
+                ON items.categoryID = item_categories.categoryID
+                LEFT JOIN hand_types
+                ON items.handTypeID = hand_types.handTypeID
+                WHERE inventory_items.inventoryID = ?
+                """;
+
+        List<Item> items = new ArrayList<>();
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, inventoryID);
+
+            try (ResultSet result = statement.executeQuery()) {
+
+                while (result.next()) {
+
+                    String handTypeName = result.getString("handTypeName");
+
+                    HandType handType = handTypeName == null
+                            ? null
+                            : HandType.valueOf(handTypeName);
+
+                    Item item = new Item(
+                            result.getInt("itemID"),
+                            result.getString("itemName"),
+                            result.getDouble("weight"),
+                            Category.valueOf(result.getString("categoryName")),
+                            handType,
+                            result.getBoolean("stackable")
+                    );
+
+                    items.add(item);
+                }
+            }
+        }
+
+        return items;
+    }
+
+
+    public void addItem(Integer inventoryID, Integer itemID, int quantity) throws SQLException {
+
+        String sql = """
+                UPDATE inventory_items
+                SET quantity = quantity + ?
+                WHERE inventoryID = ? AND itemID = ?
+                """;
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, quantity);
+            statement.setInt(2, inventoryID);
+            statement.setInt(3, itemID);
+
+            int rowsUpdated = statement.executeUpdate();
+
+            if (rowsUpdated == 0) {
+
+                String insertSql = """
+                        INSERT INTO inventory_items (inventoryID, itemID, quantity)
+                        VALUES (?, ?, ?)
+                        """;
+
+                try (PreparedStatement insertStatement = connection.prepareStatement(insertSql)) {
+
+                    insertStatement.setInt(1, inventoryID);
+                    insertStatement.setInt(2, itemID);
+                    insertStatement.setInt(3, quantity);
+
+                    insertStatement.executeUpdate();
+                }
+            }
+        }
+    }
+
+
+    public boolean removeItem(Integer inventoryID, Integer itemID, int quantity) throws SQLException {
+
+        int currentQuantity = getItemQuantity(inventoryID, itemID);
+
+        if (currentQuantity == 0) {
+            return false;
+        }
+
+        if (quantity >= currentQuantity) {
+
+            String sql = """
+                    DELETE FROM inventory_items
+                    WHERE inventoryID = ? AND itemID = ?
+                    """;
+
+            try (Connection connection = DatabaseConnection.getConnection();
+                 PreparedStatement statement = connection.prepareStatement(sql)) {
+
+                statement.setInt(1, inventoryID);
+                statement.setInt(2, itemID);
+
+                return statement.executeUpdate() > 0;
+            }
+        }
+
+        else {
+
+            String sql = """
+                    UPDATE inventory_items
+                    SET quantity = quantity - ?
+                    WHERE inventoryID = ? AND itemID = ?
+                    """;
+
+            try (Connection connection = DatabaseConnection.getConnection();
+                 PreparedStatement statement = connection.prepareStatement(sql)) {
+
+                statement.setInt(1, quantity);
+                statement.setInt(2, inventoryID);
+                statement.setInt(3, itemID);
+
+                return statement.executeUpdate() > 0;
+            }
+        }
+    }
+
+
+    public boolean updateItemQuantity(Integer inventoryID, Integer itemID, int quantity) throws SQLException {
+
+        String sql = """
+                UPDATE inventory_items
+                SET quantity = ?
+                WHERE inventoryID = ? AND itemID = ?
+                """;
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, quantity);
+            statement.setInt(2, inventoryID);
+            statement.setInt(3, itemID);
+
+            return statement.executeUpdate() > 0;
+        }
+    }
+
+
+    public int getItemQuantity(Integer inventoryID, Integer itemID) throws SQLException {
+
+        String sql = """
+                SELECT quantity
+                FROM inventory_items
+                WHERE inventoryID = ? AND itemID = ?
+                """;
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, inventoryID);
+            statement.setInt(2, itemID);
+
+            try (ResultSet result = statement.executeQuery()) {
+
+                if (result.next()) {
+                    return result.getInt("quantity");
+                }
+            }
+        }
+
+        return 0;
+    }
+
+    public boolean itemIsInInventory(Integer inventoryID, Integer itemID) throws SQLException {
+
+        String sql = """
+                SELECT *
+                FROM inventory_items
+                WHERE inventoryID = ? AND itemID = ?
+                """;
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, inventoryID);
+            statement.setInt(2, itemID);
+
+            try (ResultSet result = statement.executeQuery()) {
+
+                return result.next();
+            }
+        }
+    }
+
+
+    public double getCurrentWeight(Integer inventoryID) throws SQLException {
+
+        String sql = """
+                SELECT SUM(items.weight * inventory_items.quantity) AS totalWeight
+                FROM inventory_items
+                JOIN items
+                ON inventory_items.itemID = items.itemID
+                WHERE inventory_items.inventoryID = ?
+                """;
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, inventoryID);
+
+            try (ResultSet result = statement.executeQuery()) {
+
+                if (result.next()) {
+                    return result.getDouble("totalWeight");
+                }
+            }
+        }
+
+        return 0.0;
+    }
+
+
+    public int getUsedSlots(Integer inventoryID) throws SQLException {
+
+        String sql = """
+                SELECT COUNT(*)
+                FROM inventory_items
+                WHERE inventoryID = ?
+                """;
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, inventoryID);
+
+            try (ResultSet result = statement.executeQuery()) {
+
+                if (result.next()) {
+                    return result.getInt(1);
+                }
+            }
+        }
+
+        return 0;
+    }
+
+
+    public int getUnlockedSlots(Integer inventoryID) throws SQLException {
+
+        String sql = """
+                SELECT unlockedSlots
+                FROM inventory
+                WHERE inventoryID = ?
+                """;
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, inventoryID);
+
+            try (ResultSet result = statement.executeQuery()) {
+
+                if (result.next()) {
+                    return result.getInt("unlockedSlots");
+                }
+            }
+        }
+
+        return 0;
+    }
+
+}

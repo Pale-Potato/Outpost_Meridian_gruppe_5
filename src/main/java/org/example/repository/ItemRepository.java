@@ -3,214 +3,368 @@ import org.example.database.DatabaseConnection;
 import org.example.model.items.*;
 
 import java.sql.*;
+import java.util.ArrayList;
+import java.util.List;
 
-    public class ItemRepository {
+public class ItemRepository {
 
-        // CREATE
-        public int addItem(Item item) throws SQLException {
 
-            String sql = """
-                INSERT INTO items
-                (itemName, weight, categoryID, handTypeID, stackable)
-                VALUES (?, ?, ?, ?, ?)
+    public void createItem(Item item) throws SQLException{
+        String sql = """
+                INSERT INTO items (itemName, weight, categoryID, handtypeID, stackable) VALUES (?,?,?,?,?);
                 """;
-
-            try (Connection connection = DatabaseConnection.getConnection();
-                 PreparedStatement statement = connection.prepareStatement(
-                         sql, Statement.RETURN_GENERATED_KEYS)) {
-
-                statement.setString(1, item.getName());
-                statement.setDouble(2, item.getWeight());
-
-                statement.setInt(3, getCategoryID(connection, item.getCatagory()));
-
-                if (item instanceof Weapon weapon) {
-                    statement.setInt(4, getHandTypeID(connection, weapon.getHandtype()));
-                } else {
-                    statement.setNull(4, Types.INTEGER);
-                }
-
-                statement.setBoolean(5, item instanceof Stackable);
-
-                statement.executeUpdate();
-
-                try (ResultSet keys = statement.getGeneratedKeys()) {
-                    if (keys.next()) {
-                        return keys.getInt(1);
-                    }
-                }
-            }
-
-            return -1;
-        }
-
-
-        // READ
-        public Item findByID(int id) throws SQLException {
-
-            String sql = """
-                SELECT items.*, item_categories.categoryName,
-                       hand_types.handTypeName
-                FROM items
-                JOIN item_categories
-                ON items.categoryID = item_categories.categoryID
-                LEFT JOIN hand_types
-                ON items.handTypeID = hand_types.handTypeID
-                WHERE items.itemID = ?
-                """;
-
-            try (Connection connection = DatabaseConnection.getConnection();
-                 PreparedStatement statement = connection.prepareStatement(sql)) {
-
-                statement.setInt(1, id);
-
-                try (ResultSet result = statement.executeQuery()) {
-
-                    if (result.next()) {
-
-                        int itemID = result.getInt("itemID");
-                        String name = result.getString("itemName");
-                        double weight = result.getDouble("weight");
-
-                        Category category = Category.valueOf(
-                                result.getString("categoryName")
-                        );
-
-                        return switch (category) {
-
-                            case WEAPONS -> {
-                                HandType handType = HandType.valueOf(
-                                        result.getString("handTypeName")
-                                );
-
-                                yield new Weapon(itemID, name, weight,
-                                        category, handType);
-                            }
-
-                            case ARMOR ->
-                                    new Armor(itemID, name, weight, category);
-
-                            case TOOLS ->
-                                    new Tool(itemID, name, weight, category);
-
-                            case CONSUMABLES ->
-                                    new Consumable(itemID, name, weight, category);
-
-                            case SPECIALS ->
-                                    new SpecialItem(itemID, name, weight, category);
-                        };
-                    }
-                }
-            }
-
-            return null;
-        }
-
-
-        // UPDATE
-        public boolean updateItem(Item item) throws SQLException {
-
-            String sql = """
-                UPDATE items
-                SET itemName = ?,
-                    weight = ?,
-                    categoryID = ?,
-                    handTypeID = ?,
-                    stackable = ?
-                WHERE itemID = ?
-                """;
-
-            try (Connection connection = DatabaseConnection.getConnection();
-                 PreparedStatement statement = connection.prepareStatement(sql)) {
-
-                statement.setString(1, item.getName());
-                statement.setDouble(2, item.getWeight());
-
-                statement.setInt(3, getCategoryID(connection, item.getCatagory()));
-
-                if (item instanceof Weapon weapon) {
-                    statement.setInt(4, getHandTypeID(connection, weapon.getHandtype()));
-                } else {
-                    statement.setNull(4, Types.INTEGER);
-                }
-
-                statement.setBoolean(5, item instanceof Stackable);
-                statement.setInt(6, item.getId());
-
-                return statement.executeUpdate() > 0;
-            }
-        }
-
-
-        // DELETE
-        public boolean deleteItem(int id) throws SQLException {
-
-            String sql = """
-                DELETE FROM items
-                WHERE itemID = ?
-                """;
-
-            try (Connection connection = DatabaseConnection.getConnection();
-                 PreparedStatement statement = connection.prepareStatement(sql)) {
-
-                statement.setInt(1, id);
-
-                return statement.executeUpdate() > 0;
-            }
-        }
-
-
-        // HELPER METHODS
-
-        private int getCategoryID(Connection connection, Category category)
-                throws SQLException {
-
-            String sql = """
-                SELECT categoryID
-                FROM item_categories
-                WHERE categoryName = ?
-                """;
-
-            try (PreparedStatement statement = connection.prepareStatement(sql)) {
-
-                statement.setString(1, category.name());
-
-                try (ResultSet result = statement.executeQuery()) {
-
-                    if (result.next()) {
-                        return result.getInt("categoryID");
-                    }
-                }
-            }
-
-            throw new SQLException("Category not found: " + category);
-        }
-
-
-        private int getHandTypeID(Connection connection, HandType handType)
-                throws SQLException {
-
-            String sql = """
-                SELECT handTypeID
-                FROM hand_types
-                WHERE handTypeName = ?
-                """;
-
-            try (PreparedStatement statement = connection.prepareStatement(sql)) {
-
-                statement.setString(1, handType.name());
-
-                try (ResultSet result = statement.executeQuery()) {
-
-                    if (result.next()) {
-                        return result.getInt("handTypeID");
-                    }
-                }
-            }
-
-            throw new SQLException("HandType not found: " + handType);
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, item.getName());
+            statement.setDouble(2, item.getWeight());
+            statement.setInt(3, getCategoryID(item.getCategory()));
+            statement.setInt(4, getHandTypeID(item.getHandType()));
+            statement.setBoolean(5, item.isStackable());
+            statement.executeUpdate();
         }
     }
+
+
+
+    public Item getItemById(Integer id) throws SQLException {
+
+        String sql = """
+        SELECT *
+        FROM items
+        JOIN item_categories
+        ON items.categoryID = item_categories.categoryID
+        LEFT JOIN hand_types
+        ON items.handTypeID = hand_types.handTypeID
+        WHERE items.itemID = ?
+            """;
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, id);
+
+            try (ResultSet result = statement.executeQuery()) {
+
+                if (result.next()) {
+
+                    String handTypeName = result.getString("handTypeName");
+
+                    HandType handType = handTypeName == null
+                            ? null
+                            : HandType.valueOf(handTypeName);
+
+                    return new Item(
+                            result.getInt("itemID"),
+                            result.getString("itemName"),
+                            result.getDouble("weight"),
+                            Category.valueOf(result.getString("categoryName")),
+                            handType,
+                            result.getBoolean("stackable")
+                    );
+                }
+            }
+        }
+
+        return null;
+    }
+
+    public List<Item> getAllItems() throws SQLException {
+
+        String sql = """
+            SELECT items.*, item_categories.categoryName, hand_types.handTypeName
+            FROM items
+            JOIN item_categories
+            ON items.categoryID = item_categories.categoryID
+            LEFT JOIN hand_types
+            ON items.handTypeID = hand_types.handTypeID
+            """;
+
+        List<Item> items = new ArrayList<>();
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            try (ResultSet result = statement.executeQuery()) {
+
+                while (result.next()) {
+
+                    String handTypeName = result.getString("handTypeName");
+
+                    HandType handType = handTypeName == null
+                            ? null
+                            : HandType.valueOf(handTypeName);
+
+                    Item item = new Item(
+                            result.getInt("itemID"),
+                            result.getString("itemName"),
+                            result.getDouble("weight"),
+                            Category.valueOf(result.getString("categoryName")),
+                            handType,
+                            result.getBoolean("stackable")
+                    );
+
+                    items.add(item);
+                }
+            }
+        }
+
+        return items;
+    }
+
+    public boolean updateItem(Integer id, Item item) throws SQLException {
+
+        String sql = """
+            UPDATE items
+            SET itemName = ?, weight = ?, categoryID = ?, handTypeID = ?, stackable = ?
+            WHERE itemID = ?
+            """;
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setString(1, item.getName());
+            statement.setDouble(2, item.getWeight());
+            statement.setInt(3, getCategoryID(item.getCategory()));
+
+            if (item.getHandType() == null) {
+                statement.setNull(4, java.sql.Types.INTEGER);
+            } else {
+                statement.setInt(4, getHandTypeID(item.getHandType()));
+            }
+
+            statement.setBoolean(5, item.isStackable());
+            statement.setInt(6, id);
+
+            return statement.executeUpdate() > 0;
+        }
+    }
+
+    public boolean deleteItem(Integer id) throws SQLException {
+
+        String sql = """
+            DELETE FROM items
+            WHERE itemID = ?
+            """;
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, id);
+
+            return statement.executeUpdate() > 0;
+        }
+    }
+
+    public boolean itemExists(Integer id) throws SQLException {
+
+        String sql = """
+            SELECT *
+            FROM items
+            WHERE itemID = ?
+            """;
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, id);
+
+            try (ResultSet result = statement.executeQuery()) {
+
+                return result.next();
+            }
+        }
+    }
+
+    public List<Item> getItemByCategory(Category category) throws SQLException {
+
+        String sql = """
+            SELECT items.*, item_categories.categoryName, hand_types.handTypeName
+            FROM items
+            JOIN item_categories
+            ON items.categoryID = item_categories.categoryID
+            LEFT JOIN hand_types
+            ON items.handTypeID = hand_types.handTypeID
+            WHERE item_categories.categoryName = ?
+            """;
+
+        List<Item> items = new ArrayList<>();
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setString(1, category.name());
+
+            try (ResultSet result = statement.executeQuery()) {
+
+                while (result.next()) {
+
+                    String handTypeName = result.getString("handTypeName");
+
+                    HandType handType = handTypeName == null
+                            ? null
+                            : HandType.valueOf(handTypeName);
+
+                    Item item = new Item(
+                            result.getInt("itemID"),
+                            result.getString("itemName"),
+                            result.getDouble("weight"),
+                            Category.valueOf(result.getString("categoryName")),
+                            handType,
+                            result.getBoolean("stackable")
+                    );
+
+                    items.add(item);
+                }
+            }
+        }
+
+        return items;
+    }
+
+    public List<Item> getItemByName(String name) throws SQLException {
+
+        String sql = """
+            SELECT items.*, item_categories.categoryName, hand_types.handTypeName
+            FROM items
+            JOIN item_categories
+            ON items.categoryID = item_categories.categoryID
+            LEFT JOIN hand_types
+            ON items.handTypeID = hand_types.handTypeID
+            WHERE items.itemName LIKE ?
+            """;
+
+        List<Item> items = new ArrayList<>();
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setString(1, "%" + name + "%");
+
+            try (ResultSet result = statement.executeQuery()) {
+
+                while (result.next()) {
+
+                    String handTypeName = result.getString("handTypeName");
+
+                    HandType handType = handTypeName == null
+                            ? null
+                            : HandType.valueOf(handTypeName);
+
+                    Item item = new Item(
+                            result.getInt("itemID"),
+                            result.getString("itemName"),
+                            result.getDouble("weight"),
+                            Category.valueOf(result.getString("categoryName")),
+                            handType,
+                            result.getBoolean("stackable")
+                    );
+
+                    items.add(item);
+                }
+            }
+        }
+
+        return items;
+    }
+
+    public List<Category> getAllCategories() throws SQLException {
+
+        String sql = """
+            SELECT categoryName
+            FROM item_categories
+            """;
+
+        List<Category> categories = new ArrayList<>();
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            try (ResultSet result = statement.executeQuery()) {
+
+                while (result.next()) {
+
+                    Category category = Category.valueOf(
+                            result.getString("categoryName")
+                    );
+
+                    categories.add(category);
+                }
+            }
+        }
+
+        return categories;
+    }
+
+
+    public List<HandType> getAllHandTypes() throws SQLException {
+
+        String sql = """
+            SELECT handTypeName
+            FROM hand_types
+            """;
+
+        List<HandType> handTypes = new ArrayList<>();
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            try (ResultSet result = statement.executeQuery()) {
+
+                while (result.next()) {
+
+                    HandType handType = HandType.valueOf(
+                            result.getString("handTypeName")
+                    );
+
+                    handTypes.add(handType);
+                }
+            }
+        }
+
+        return handTypes;
+    }
+
+    public int getCategoryID(Category category) throws SQLException {
+
+        String sql = "SELECT categoryID FROM item_categories WHERE categoryName = ?";
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setString(1, category.name());
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+
+                if (resultSet.next()) {
+                    return resultSet.getInt("categoryID");
+                }
+
+                throw new SQLException("Category not found: " + category);
+            }
+        }
+    }
+
+    public int getHandTypeID(HandType handType) throws SQLException {
+
+        String sql = "SELECT handTypeID FROM hand_types WHERE handTypeName = ?";
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setString(1, handType.name());
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+
+                if (resultSet.next()) {
+                    return resultSet.getInt("handTypeID");
+                }
+
+                throw new SQLException("Handtype not found: " + handType);
+            }
+        }
+    }
+
+}
 
 
 

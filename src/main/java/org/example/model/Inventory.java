@@ -17,4 +17,19 @@ public class Inventory {
         this.unlockedSlots = unlockedSlots;
     }
 
+    public List<Item> getItems() {
+        return items;
+    }
+
+    public int getMaxSlots() {
+        return maxSlots;
+    }
+
+    public double getMaxWeight() {
+        return maxWeight;
+    }
+
+    public int getUnlockedSlots() {
+        return unlockedSlots;
+    }
 }
