@@ -1,6 +1,11 @@
 package org.example.model.items;
 
 public abstract interface Stackable {
-    public boolean stackable();
+    public default boolean stackable(){
+        return true;
+    };
 
+    default int getMaxStackSize() {
+        return 5;
+    }
 }

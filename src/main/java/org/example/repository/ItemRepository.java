@@ -19,7 +19,7 @@ public class ItemRepository {
             statement.setDouble(2, item.getWeight());
             statement.setInt(3, getCategoryID(item.getCategory()));
             statement.setInt(4, getHandTypeID(item.getHandType()));
-            statement.setBoolean(5, item.isStackable());
+            statement.setBoolean(5, item instanceof Stackable);
             statement.executeUpdate();
         }
     }
@@ -58,8 +58,7 @@ public class ItemRepository {
                             result.getString("itemName"),
                             result.getDouble("weight"),
                             Category.valueOf(result.getString("categoryName")),
-                            handType,
-                            result.getBoolean("stackable")
+                            handType
                     );
                 }
             }
@@ -99,8 +98,7 @@ public class ItemRepository {
                             result.getString("itemName"),
                             result.getDouble("weight"),
                             Category.valueOf(result.getString("categoryName")),
-                            handType,
-                            result.getBoolean("stackable")
+                            handType
                     );
 
                     items.add(item);
@@ -132,7 +130,7 @@ public class ItemRepository {
                 statement.setInt(4, getHandTypeID(item.getHandType()));
             }
 
-            statement.setBoolean(5, item.isStackable());
+            statement.setBoolean(5, item instanceof Stackable);
             statement.setInt(6, id);
 
             return statement.executeUpdate() > 0;
@@ -209,8 +207,7 @@ public class ItemRepository {
                             result.getString("itemName"),
                             result.getDouble("weight"),
                             Category.valueOf(result.getString("categoryName")),
-                            handType,
-                            result.getBoolean("stackable")
+                            handType
                     );
 
                     items.add(item);
@@ -255,8 +252,7 @@ public class ItemRepository {
                             result.getString("itemName"),
                             result.getDouble("weight"),
                             Category.valueOf(result.getString("categoryName")),
-                            handType,
-                            result.getBoolean("stackable")
+                            handType
                     );
 
                     items.add(item);

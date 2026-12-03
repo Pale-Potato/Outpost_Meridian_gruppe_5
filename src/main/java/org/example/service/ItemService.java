@@ -18,9 +18,9 @@ public class ItemService {
     }
 
     // 1. +createItem
-    public void createItem(String name, double weight, Category category, HandType handType, boolean stackable) throws SQLException {
+    public void createItem(String name, double weight, Category category, HandType handType) throws SQLException {
         validateItem(name, weight, category, handType);
-        Item item = new Item(name, weight, category, handType, stackable);
+        Item item = new Item(name, weight, category, handType);
         repository.createItem(item);
     }
 
@@ -38,12 +38,12 @@ public class ItemService {
     }
 
     // 4. +updateItem
-    public void updateItem(int id, String name, double weight, Category category, HandType handType, boolean stackable) throws SQLException {
+    public void updateItem(int id, String name, double weight, Category category, HandType handType) throws SQLException {
         if (id <= 0) {
             throw new IllegalArgumentException("ID must be positive");
         }
         validateItem(name, weight, category, handType);
-        Item item = new Item(name, weight, category, handType, stackable);
+        Item item = new Item(name, weight, category, handType);
         repository.updateItem(id,item);
     }
 

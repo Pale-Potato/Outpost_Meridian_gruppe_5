@@ -10,6 +10,40 @@ import java.util.List;
 
 public class InventoryRepository {
 
+    public Inventory getInventoryById(Integer inventoryID) throws SQLException {
+        String sql = "SELECT * FROM inventory WHERE inventoryID = ?";
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, inventoryID);
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) {
+                    return null;
+                }
+                return new Inventory(getInventoryItems(inventoryID),
+                        result.getInt("maxSlots"), result.getDouble("maxWeight"),
+                        result.getInt("unlockedSlots"));
+            }
+        }
+    }
+
+    public boolean unlockSlots(Integer inventoryID, int additionalSlots) throws SQLException {
+        if (additionalSlots <= 0) {
+            return false;
+        }
+        String sql = """
+                UPDATE inventory
+                SET unlockedSlots = unlockedSlots + ?
+                WHERE inventoryID = ? AND ? <= maxSlots - unlockedSlots
+                """;
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, additionalSlots);
+            statement.setInt(2, inventoryID);
+            statement.setInt(3, additionalSlots);
+            return statement.executeUpdate() > 0;
+        }
+    }
+
     public void createInventory(Integer characterID, Inventory inventory) throws SQLException {
 
         String sql = """
@@ -68,7 +102,7 @@ public class InventoryRepository {
     public List<Item> getInventoryItems(Integer inventoryID) throws SQLException {
 
         String sql = """
-                SELECT items.*, item_categories.categoryName, hand_types.handTypeName
+                SELECT items.*, inventory_items.quantity, item_categories.categoryName, hand_types.handTypeName
                 FROM inventory_items
                 JOIN items
                 ON inventory_items.itemID = items.itemID
@@ -101,11 +135,13 @@ public class InventoryRepository {
                             result.getString("itemName"),
                             result.getDouble("weight"),
                             Category.valueOf(result.getString("categoryName")),
-                            handType,
-                            result.getBoolean("stackable")
+                            handType
                     );
 
-                    items.add(item);
+                    // Listen er et øjebliksbillede med ét element pr. eksemplar.
+                    for (int i = 0; i < result.getInt("quantity"); i++) {
+                        items.add(item);
+                    }
                 }
             }
         }
@@ -174,9 +210,7 @@ public class InventoryRepository {
 
                 return statement.executeUpdate() > 0;
             }
-        }
-
-        else {
+        } else {
 
             String sql = """
                     UPDATE inventory_items
@@ -294,9 +328,11 @@ public class InventoryRepository {
     public int getUsedSlots(Integer inventoryID) throws SQLException {
 
         String sql = """
-                SELECT COUNT(*)
+                SELECT COALESCE(SUM(CASE WHEN items.stackable THEN 1
+                                        ELSE inventory_items.quantity END), 0)
                 FROM inventory_items
-                WHERE inventoryID = ?
+                JOIN items ON inventory_items.itemID = items.itemID
+                WHERE inventory_items.inventoryID = ?
                 """;
 
         try (Connection connection = DatabaseConnection.getConnection();
@@ -339,5 +375,4 @@ public class InventoryRepository {
 
         return 0;
     }
-
 }

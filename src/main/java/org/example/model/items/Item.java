@@ -6,19 +6,17 @@ public class Item {
     private double weight;
     private Category category;
     private HandType handType;
-    private boolean stackable;
 
-    public Item(Integer id, String name, double weight, Category category, HandType handtype, boolean stackable) {
+    public Item(Integer id, String name, double weight, Category category, HandType handtype) {
         this.id = id;
         this.name = name;
         this.weight = weight;
         this.category = category;
         this.handType = handType;
-        this.stackable = stackable;
     }
 
-    public Item( String name, double weight, Category category, HandType handType, boolean stackable) {
-        this(null, name, weight, category, handType, stackable);
+    public Item( String name, double weight, Category category, HandType handType) {
+        this(null, name, weight, category, handType);
     }
 
     public int getId() {
@@ -37,19 +35,8 @@ public class Item {
         return category;
     }
 
-    public int getCategoryID(){
-        return 1;
-    }
-
     public HandType getHandType() {
         return handType;
     }
 
-    public int getHandtypeID(){
-        return 1;
-    }
-
-    public boolean isStackable() {
-        return stackable;
-    }
 }
