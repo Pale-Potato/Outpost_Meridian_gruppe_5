@@ -26,6 +26,27 @@ public class InventoryRepository {
         }
     }
 
+//er denne nødvendig?
+    public Integer getInventoryIdByCharacter(Integer characterID) throws SQLException {
+
+        String sql = "SELECT inventoryID FROM inventory WHERE characterID = ?";
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, characterID);
+
+            try (ResultSet result = statement.executeQuery()) {
+
+                if (result.next()) {
+                    return result.getInt("inventoryID");
+                }
+            }
+        }
+
+        return null;
+    }
+
     public boolean unlockSlots(Integer inventoryID, int additionalSlots) throws SQLException {
         if (additionalSlots <= 0) {
             return false;

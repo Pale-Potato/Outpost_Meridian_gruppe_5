@@ -6,7 +6,6 @@ import org.example.model.items.Item;
 import org.example.repository.ItemRepository;
 
 import java.sql.SQLException;
-import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
 
@@ -17,14 +16,12 @@ public class ItemService {
         this.repository = repository;
     }
 
-    // 1. +createItem
     public void createItem(String name, double weight, Category category, HandType handType) throws SQLException {
         validateItem(name, weight, category, handType);
         Item item = new Item(name, weight, category, handType);
         repository.createItem(item);
     }
 
-    // 2. +getItem
     public Item getItem(int id) throws SQLException {
         if (id <= 0) {
             throw new IllegalArgumentException("ID must be positive");
@@ -32,12 +29,11 @@ public class ItemService {
         return repository.getItemById(id);
     }
 
-    // 3. +getAllItems
     public List<Item> getAllItems() throws SQLException {
         return repository.getAllItems();
     }
 
-    // 4. +updateItem
+
     public void updateItem(int id, String name, double weight, Category category, HandType handType) throws SQLException {
         if (id <= 0) {
             throw new IllegalArgumentException("ID must be positive");
@@ -47,7 +43,7 @@ public class ItemService {
         repository.updateItem(id,item);
     }
 
-    // 5. +deleteItem
+
     public void deleteItem(int id) throws SQLException {
         if (id <= 0) {
             throw new IllegalArgumentException("ID must be positive");
@@ -55,7 +51,7 @@ public class ItemService {
         repository.deleteItem(id);
     }
 
-    // 6. +searchItems
+
     public List<Item> searchItems(String query) throws SQLException {
         if (query == null || query.isBlank()) {
            return getAllItems();
@@ -66,7 +62,6 @@ public class ItemService {
 
 
 
-    // 7. +getItemByCategory
     public List<Item> getItemByCategory(Category category) throws SQLException {
         if (category == null) {
             throw new IllegalArgumentException("Category cannot be null");
@@ -76,7 +71,7 @@ public class ItemService {
                 .toList();
     }
 
-    // 8. +sortItemsByCategory (Bubble Sort)
+    // (Bubble Sort)
     public List<Item> sortItemsByCategory() throws SQLException {
         List<Item> items = repository.getAllItems();
         int n = items.size();
@@ -97,7 +92,7 @@ public class ItemService {
         return items;
     }
 
-    // 9. +sortItemsByName (Bubble Sort)
+    // (Bubble Sort)
     public List<Item> sortItemsByName() throws SQLException {
         List<Item> items = repository.getAllItems();
         int n = items.size();
@@ -118,7 +113,7 @@ public class ItemService {
         return items;
     }
 
-    // 10. +sortItemsByWeight
+
     public List<Item> sortItemsByWeight() throws SQLException {
         List<Item> items = repository.getAllItems();
         int n = items.size();
@@ -137,7 +132,7 @@ public class ItemService {
         return items;
     }
 
-    // 11. +validateItem
+
     public void validateItem(String name, double weight, Category category, HandType handType) {
         if (name == null || name.isBlank() || name.length() > 120) {
             throw new IllegalArgumentException("Name must be 1-120 characters");
@@ -153,17 +148,17 @@ public class ItemService {
         }
     }
 
-    // 1. +validateItemName
+
     public boolean validateItemName(String name) {
         return name != null && !name.isBlank() && name.length() <= 120;
     }
 
-    // 2. +validateWeight
+
     public boolean validateWeight(double weight) {
         return weight > 0;
     }
 
-    // 3. +validateCategory
+
     public boolean validateCategory(Category category) {
         return category != null && EnumSet.of(
                 Category.WEAPONS,
@@ -174,7 +169,6 @@ public class ItemService {
         ).contains(category);
     }
 
-    // 4. +validateHandType
     public boolean validateHandType(HandType handType) {
         return handType != null && EnumSet.of(
                 HandType.PRIMARY,
@@ -183,7 +177,7 @@ public class ItemService {
         ).contains(handType);
     }
 
-    // 5. +validateStackable
+
     public boolean validateStackable(boolean stackable, Category category) {
         if (category == null) {
             return false;
@@ -194,7 +188,7 @@ public class ItemService {
         return true;
     }
 
-    // 6. +ValidateItem
+
     public boolean ValidateItem(String name, double weight, Category category, HandType handType, boolean stackable) {
         return validateItemName(name)
                 && validateWeight(weight)

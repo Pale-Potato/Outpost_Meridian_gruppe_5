@@ -7,7 +7,7 @@ public class Item {
     private Category category;
     private HandType handType;
 
-    public Item(Integer id, String name, double weight, Category category, HandType handtype) {
+    public Item(Integer id, String name, double weight, Category category, HandType handType) {
         this.id = id;
         this.name = name;
         this.weight = weight;

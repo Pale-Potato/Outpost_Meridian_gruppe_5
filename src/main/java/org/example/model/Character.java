@@ -11,5 +11,17 @@ public class Character {
         this.inventory = inventory;
     }
 
+    public int getId() {
+        return id;
+    }
+
+    public Inventory getInventory() {
+        return inventory;
+    }
+
+    public String getName() {
+        return name;
+    }
+
 
 }
