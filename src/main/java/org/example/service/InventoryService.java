@@ -2,7 +2,6 @@ package org.example.service;
 
 import org.example.model.Inventory;
 import org.example.model.items.Item;
-import org.example.model.items.Stackable;
 import org.example.repository.InventoryRepository;
 import org.example.repository.ItemRepository;
 
@@ -33,8 +32,8 @@ public class InventoryService {
         return repository.getInventoryById(inventoryID);
     }
 
-    public boolean validateInventoryExists(Inventory inventory) {
-        return inventory != null;
+    public boolean validateInventoryExists() throws SQLException {
+        return repository.inventoryExists(inventoryID);
     }
 
     public List<Item> getInventoryItems() throws SQLException {
@@ -121,16 +120,37 @@ public class InventoryService {
         if (item == null || quantity <= 0) {
             return false;
         }
-        int neededSlots = quantity;
-        if (item instanceof Stackable) {
-            neededSlots = repository.itemIsInInventory(inventoryID, item.getId()) ? 0 : 1;
+        int itemId = item.getId();
+        if (!itemRepository.itemExists(itemId)) {
+            return false;
         }
-        return (long) getUsedSlots() + neededSlots <= repository.getUnlockedSlots(inventoryID);
+
+        int neededSlots = quantity;
+        boolean stackable = itemRepository.isItemStackable(itemId);
+        if (stackable) {
+            boolean alreadyInInventory = repository.itemIsInInventory(inventoryID, itemId);
+            if (alreadyInInventory) {
+                neededSlots = 0;
+            } else {
+                neededSlots = 1;
+            }
+        }
+
+        int usedSlots = repository.getUsedSlots(inventoryID);
+        int unlockedSlots = repository.getUnlockedSlots(inventoryID);
+        return (long) usedSlots + neededSlots <= unlockedSlots;
     }
 
-    public boolean canStackItems(Item first, Item second) {
-        return first != null && second != null && first.getId() == second.getId()
-                && first instanceof Stackable && second instanceof Stackable;
+    public boolean canStackItems(Item first, Item second) throws SQLException {
+        if (first == null || second == null) {
+            return false;
+        }
+        if (first.getId() != second.getId()) {
+            return false;
+        }
+
+        // Databasen afgør, om denne item-type kan stables.
+        return itemRepository.isItemStackable(first.getId());
     }
 
     public int getRemainingSlots() throws SQLException {

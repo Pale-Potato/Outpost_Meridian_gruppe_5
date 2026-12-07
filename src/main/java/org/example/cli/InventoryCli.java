@@ -1,14 +1,18 @@
-
 package org.example.cli;
 
 import org.example.service.InventoryService;
 import org.example.service.ItemService;
 import org.example.service.EquipmentService;
+import org.example.model.Inventory;
 import org.example.model.items.Item;
+import org.example.model.items.Stackable;
 
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Scanner;
+import java.util.Map;
+import java.util.LinkedHashMap;
+import java.util.Locale;
 
 public class InventoryCli {
 
@@ -33,21 +37,20 @@ public class InventoryCli {
         return input.nextLine().strip();
     }
 
-
     public void run() {
         while (true) {
             System.out.println("""
-
-                ===== INVENTORY =====
-                1. Show inventory
-                2. Add item
-                3. Remove item
-                4. Find item
-                5. Sort items
-                6. Equip weapon
-                7. Show equipment
-                0. Back to main menu
-                """);
+                    ===== INVENTORY =====
+                    1. Show inventory
+                    2. Add item
+                    3. Remove item
+                    4. Find item
+                    5. Sort items
+                    6. Equip weapon
+                    7. Show equipment
+                    8. Unlock additional slots
+                    0. Back to main menu
+                    """);
 
             try {
                 switch (ask("Choose")) {
@@ -58,10 +61,11 @@ public class InventoryCli {
                     case "5" -> sortItems();
                     case "6" -> equipWeapon();
                     case "7" -> showEquipment();
+                    case "8" -> unlockSlots();
                     case "0" -> {
                         return;
                     }
-                    default -> System.out.println("Choose from 0 to 7.");
+                    default -> System.out.println("Choose from 0 to 8.");
                 }
 
             } catch (NumberFormatException e) {
@@ -79,24 +83,37 @@ public class InventoryCli {
         }
     }
 
+    private void showInventory() throws SQLException {
 
-    private void showInventory() throws SQLException{
-            List<Item> items = inventoryService.getInventoryItems();
+        List<Item> items = inventoryService.getInventoryItems();
+        Inventory inventory = inventoryService.getInventory();
 
         System.out.println("\n===== YOUR INVENTORY =====");
 
         if (items.isEmpty()) {
             System.out.println("Your inventory is empty.");
         } else {
-            displayItems(items);
+            displayInventoryItems(items);
         }
 
-        System.out.println("Used slots: " + inventoryService.getUsedSlots());
-        System.out.println("Remaining slots: " + inventoryService.getRemainingSlots());
-        System.out.println("Current weight: " + inventoryService.getCurrentWeight());
+        System.out.println("--------------------------------");
+
+        System.out.println(
+                "Total weight: "
+                        + String.format(Locale.US, "%.1f",
+                        inventoryService.getCurrentWeight())
+                        + " / " + inventory.getMaxWeight() + " kg"
+        );
+
+        System.out.println(
+                "Used slots: "
+                        + inventoryService.getUsedSlots()
+                        + " / " + inventory.getUnlockedSlots()
+        );
     }
 
     private void addItem() throws SQLException {
+
         int itemID = Integer.parseInt(ask("Item ID"));
         int quantity = Integer.parseInt(ask("Quantity"));
 
@@ -109,7 +126,8 @@ public class InventoryCli {
         }
     }
 
-    private void removeItem() throws SQLException{
+    private void removeItem() throws SQLException {
+
         int itemID = Integer.parseInt(ask("Item ID"));
         int quantity = Integer.parseInt(ask("Quantity"));
 
@@ -123,6 +141,7 @@ public class InventoryCli {
     }
 
     private void findItem() throws SQLException {
+
         String search = ask("Enter item name");
 
         List<Item> items = itemService.searchItems(search);
@@ -137,6 +156,7 @@ public class InventoryCli {
     }
 
     private void sortItems() throws SQLException {
+
         System.out.println("""
                 
                 ===== SORT ITEMS =====
@@ -164,6 +184,7 @@ public class InventoryCli {
     }
 
     private void equipWeapon() throws SQLException {
+
         int itemID = Integer.parseInt(ask("Weapon ID"));
 
         Item item = itemService.getItem(itemID);
@@ -184,6 +205,7 @@ public class InventoryCli {
     }
 
     private void showEquipment() {
+
         System.out.println("\n===== EQUIPMENT =====");
 
         Item primary = equipmentService.getPrimaryHand();
@@ -196,8 +218,77 @@ public class InventoryCli {
                 (offHand == null ? "Empty" : offHand.getName()));
     }
 
-    private void displayItems(List<Item> items) {
+    private void unlockSlots() throws SQLException {
+
+        int additionalSlots = Integer.parseInt(
+                ask("How many additional slots?")
+        );
+
+        boolean unlocked = inventoryService.unlockSlots(additionalSlots);
+
+        if (unlocked) {
+            System.out.println("Additional slots unlocked.");
+        } else {
+            System.out.println("Could not unlock additional slots.");
+        }
+    }
+
+    private void displayInventoryItems(List<Item> items) {
+
+        Map<Integer, Integer> quantities = new LinkedHashMap<>();
+        Map<Integer, Item> stackableItems = new LinkedHashMap<>();
+
         for (Item item : items) {
+
+            if (item instanceof Stackable stackable
+                    && stackable.stackable()) {
+
+                quantities.merge(item.getId(), 1, Integer::sum);
+                stackableItems.putIfAbsent(item.getId(), item);
+            }
+        }
+
+        Map<Integer, Boolean> displayedItems = new LinkedHashMap<>();
+
+        for (Item item : items) {
+
+            if (item instanceof Stackable stackable
+                    && stackable.stackable()) {
+
+                int itemID = item.getId();
+
+                if (!displayedItems.containsKey(itemID)) {
+
+                    int quantity = quantities.get(itemID);
+                    double totalWeight = item.getWeight() * quantity;
+
+                    System.out.println(
+                            item.getName()
+                                    + " x" + quantity
+                                    + " "
+                                    + String.format(Locale.US, "%.1f", totalWeight)
+                                    + " kg"
+                    );
+
+                    displayedItems.put(itemID, true);
+                }
+
+            } else {
+
+                System.out.println(
+                        item.getName()
+                                + " x1 "
+                                + String.format(Locale.US, "%.1f", item.getWeight())
+                                + " kg"
+                );
+            }
+        }
+    }
+
+    private void displayItems(List<Item> items) {
+
+        for (Item item : items) {
+
             System.out.println(
                     "ID: " + item.getId()
                             + " | Name: " + item.getName()

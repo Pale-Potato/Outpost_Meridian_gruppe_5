@@ -4,17 +4,12 @@ public class Weapon extends Item {
 
     private HandType handType;
 
-    public Weapon(Integer id, String name, double weight, Category category, HandType handtype, HandType handType) {
-        super(id, name, weight, category, handtype);
-        this.handType = handType;
+    public Weapon(Integer id, String name, double weight, HandType handtype) {
+        super(id, name, weight, Category.WEAPONS, handtype);
     }
 
-    public Weapon(String name, double weight, Category category, HandType handType, HandType handType1) {
-        super(name, weight, category, handType);
-        this.handType = handType1;
+    public Weapon(String name, double weight, HandType handType) {
+        super(name, weight, Category.WEAPONS, handType);
     }
 
-    public HandType getHandtype() {
-        return handType;
-    }
 }

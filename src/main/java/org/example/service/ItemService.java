@@ -6,6 +6,7 @@ import org.example.model.items.Item;
 import org.example.repository.ItemRepository;
 
 import java.sql.SQLException;
+import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
 
@@ -54,7 +55,7 @@ public class ItemService {
 
     public List<Item> searchItems(String query) throws SQLException {
         if (query == null || query.isBlank()) {
-           return getAllItems();
+            return getAllItems();
         }
 
         return repository.getItemByName(query);
@@ -64,65 +65,34 @@ public class ItemService {
 
     public List<Item> getItemByCategory(Category category) throws SQLException {
         if (category == null) {
-            throw new IllegalArgumentException("Category cannot be null");
+            throw new IllegalArgumentException("Du skal vælge en kategori.");
         }
-        return repository.getAllItems().stream()
-                .filter(item -> item.getCategory() == category)
-                .toList();
+        return repository.getItemByCategory(category);
     }
 
-    // (Bubble Sort)
+    // 8. +sortItemsByCategory (Bubble Sort)
     public List<Item> sortItemsByCategory() throws SQLException {
-        List<Item> items = repository.getAllItems();
-        int n = items.size();
-
-        for (int i = 0; i < n - 1; i++) {
-            for (int j = 0; j < n - i - 1; j++) {
-                String cat1 = items.get(j).getCategory().name();
-                String cat2 = items.get(j + 1).getCategory().name();
-
-                // Hvis cat1 kommer efter cat2 i alfabetet (> 0), bytter vi plads
-                if (cat1.compareToIgnoreCase(cat2) > 0) {
-                    Item temp = items.get(j);
-                    items.set(j, items.get(j + 1));
-                    items.set(j + 1, temp);
-                }
-            }
-        }
-        return items;
+        return bubbleSort(Comparator.comparing(item -> item.getCategory().name(), String.CASE_INSENSITIVE_ORDER));
     }
 
-    // (Bubble Sort)
+    // 9. +sortItemsByName (Bubble Sort)
     public List<Item> sortItemsByName() throws SQLException {
-        List<Item> items = repository.getAllItems();
-        int n = items.size();
-
-        for (int i = 0; i < n - 1; i++) {
-            for (int j = 0; j < n - i - 1; j++) {
-                String name1 = items.get(j).getName();
-                String name2 = items.get(j + 1).getName();
-
-                // Hvis name1 kommer efter name2 i alfabetet (> 0), bytter vi plads
-                if (name1.compareToIgnoreCase(name2) > 0) {
-                    Item temp = items.get(j);
-                    items.set(j, items.get(j + 1));
-                    items.set(j + 1, temp);
-                }
-            }
-        }
-        return items;
+        return bubbleSort(Comparator.comparing(Item::getName, String.CASE_INSENSITIVE_ORDER));
     }
 
-
+    // 10. +sortItemsByWeight (Bubble Sort)
     public List<Item> sortItemsByWeight() throws SQLException {
+        return bubbleSort(Comparator.comparingDouble(Item::getWeight));
+    }
+
+    //Bubble Sort
+    private List<Item> bubbleSort(Comparator<Item> comparator) throws SQLException {
         List<Item> items = repository.getAllItems();
         int n = items.size();
 
         for (int i = 0; i < n - 1; i++) {
             for (int j = 0; j < n - i - 1; j++) {
-                // Sammenlign vægten på to items ved siden af hinanden
-                if (items.get(j).getWeight() > items.get(j + 1).getWeight()) {
-                    // Byt plads på de to items
+                if (comparator.compare(items.get(j), items.get(j + 1)) > 0) {
                     Item temp = items.get(j);
                     items.set(j, items.get(j + 1));
                     items.set(j + 1, temp);
@@ -131,7 +101,6 @@ public class ItemService {
         }
         return items;
     }
-
 
     public void validateItem(String name, double weight, Category category, HandType handType) {
         if (name == null || name.isBlank() || name.length() > 120) {

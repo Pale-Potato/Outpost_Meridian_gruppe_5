@@ -10,6 +10,8 @@ import org.example.service.EquipmentService;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Scanner;
+import java.util.HashMap;
+import java.util.Map;
 
 public class MenuCli {
 
@@ -17,6 +19,9 @@ public class MenuCli {
     private final CharacterRepository characterRepository;
     private final InventoryRepository inventoryRepository;
     private final ItemService itemService;
+
+    private final Map<Integer, EquipmentService> equipmentServices =
+            new HashMap<>();
 
     public MenuCli(Scanner input,
                    CharacterRepository characterRepository,
@@ -39,7 +44,6 @@ public class MenuCli {
         while (true) {
 
             System.out.println("""
-
                     ===== OUTPOST MERIDIAN =====
                     1. Choose character
                     2. Exploration
@@ -65,13 +69,16 @@ public class MenuCli {
 
         try {
 
-            List<Character> characters = characterRepository.getAllCharacters();
+            List<Character> characters =
+                    characterRepository.getAllCharacters();
 
             System.out.println("\n===== SELECT CHARACTER =====");
 
             for (int i = 0; i < characters.size(); i++) {
 
-                System.out.println((i + 1) + ". " + characters.get(i).getName());
+                System.out.println(
+                        (i + 1) + ". " + characters.get(i).getName()
+                );
             }
 
             System.out.println("0. Back");
@@ -89,7 +96,9 @@ public class MenuCli {
 
             Character selectedCharacter = characters.get(choice - 1);
 
-            System.out.println("\nWelcome, " + selectedCharacter.getName() + "!");
+            System.out.println(
+                    "\nWelcome, " + selectedCharacter.getName() + "!"
+            );
 
             openInventory(selectedCharacter);
 
@@ -106,7 +115,8 @@ public class MenuCli {
     private void openInventory(Character character) throws SQLException {
 
         // Find karakterens inventory
-        Integer inventoryID = inventoryRepository.getInventoryIdByCharacter(character.getId());
+        Integer inventoryID =
+                inventoryRepository.getInventoryIdByCharacter(character.getId());
 
         if (inventoryID == null) {
             System.out.println("This character does not have an inventory.");
@@ -114,10 +124,15 @@ public class MenuCli {
         }
 
         // Opret en InventoryService til karakteren
-        InventoryService inventoryService = new InventoryService(inventoryID);
+        InventoryService inventoryService =
+                new InventoryService(inventoryID);
 
-        // Opret en NY EquipmentService til karakteren
-        EquipmentService equipmentService = new EquipmentService();
+        // Genbrug karakterens EquipmentService
+        EquipmentService equipmentService =
+                equipmentServices.computeIfAbsent(
+                        character.getId(),
+                        id -> new EquipmentService()
+                );
 
         // Opret karakterens inventory-menu
         InventoryCli inventoryCli = new InventoryCli(

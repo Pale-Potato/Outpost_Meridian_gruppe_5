@@ -26,7 +26,6 @@ public class InventoryRepository {
         }
     }
 
-//er denne nødvendig?
     public Integer getInventoryIdByCharacter(Integer characterID) throws SQLException {
 
         String sql = "SELECT inventoryID FROM inventory WHERE characterID = ?";
@@ -318,7 +317,7 @@ public class InventoryRepository {
         }
     }
 
-
+//skal den laves til BigDecimal?
     public double getCurrentWeight(Integer inventoryID) throws SQLException {
 
         String sql = """
@@ -395,5 +394,17 @@ public class InventoryRepository {
         }
 
         return 0;
+    }
+    public boolean inventoryExists(Integer inventoryID) throws SQLException {
+        String sql = "SELECT 1 FROM inventory WHERE inventoryID = ?";
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, inventoryID);
+
+            try (ResultSet result = statement.executeQuery()) {
+                return result.next();
+            }
+        }
     }
 }

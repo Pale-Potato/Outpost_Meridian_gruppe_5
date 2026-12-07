@@ -24,6 +24,35 @@ public class ItemRepository {
         }
     }
 
+    public Item createItemFromData(
+            Integer id,
+            String name,
+            double weight,
+            Category category,
+            HandType handType) {
+
+        switch (category) {
+
+            case ARMOR:
+                return new Armor(id, name, weight, handType);
+
+            case CONSUMABLES:
+                return new Consumable(id, name, weight, handType);
+
+            case SPECIALS:
+                return new SpecialItem(id, name, weight, handType);
+
+            case TOOLS:
+                return new Tool(id, name, weight, handType);
+
+            case WEAPONS:
+                return new Weapon(id, name, weight, handType);
+
+            default:
+                return new Item(id, name, weight, category, handType);
+        }
+    }
+
 
 
     public Item getItemById(Integer id) throws SQLException {
@@ -53,7 +82,7 @@ public class ItemRepository {
                             ? null
                             : HandType.valueOf(handTypeName);
 
-                    return new Item(
+                    return createItemFromData(
                             result.getInt("itemID"),
                             result.getString("itemName"),
                             result.getDouble("weight"),
@@ -93,7 +122,7 @@ public class ItemRepository {
                             ? null
                             : HandType.valueOf(handTypeName);
 
-                    Item item = new Item(
+                    Item item = createItemFromData(
                             result.getInt("itemID"),
                             result.getString("itemName"),
                             result.getDouble("weight"),
@@ -202,7 +231,7 @@ public class ItemRepository {
                             ? null
                             : HandType.valueOf(handTypeName);
 
-                    Item item = new Item(
+                    Item item = createItemFromData(
                             result.getInt("itemID"),
                             result.getString("itemName"),
                             result.getDouble("weight"),
@@ -247,7 +276,7 @@ public class ItemRepository {
                             ? null
                             : HandType.valueOf(handTypeName);
 
-                    Item item = new Item(
+                    Item item = createItemFromData(
                             result.getInt("itemID"),
                             result.getString("itemName"),
                             result.getDouble("weight"),
@@ -356,6 +385,22 @@ public class ItemRepository {
                 }
 
                 throw new SQLException("Handtype not found: " + handType);
+            }
+        }
+    }
+
+    public boolean isItemStackable(Integer itemID) throws SQLException {
+        String sql = "SELECT stackable FROM items WHERE itemID = ?";
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, itemID);
+
+            try (ResultSet result = statement.executeQuery()) {
+                if (result.next()) {
+                    return result.getBoolean("stackable");
+                }
+                return false;
             }
         }
     }
