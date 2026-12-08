@@ -5,7 +5,6 @@ import org.example.cli.MenuCli;
 import org.example.repository.CharacterRepository;
 import org.example.repository.InventoryRepository;
 import org.example.repository.ItemRepository;
-
 import org.example.service.ItemService;
 
 import java.util.Scanner;

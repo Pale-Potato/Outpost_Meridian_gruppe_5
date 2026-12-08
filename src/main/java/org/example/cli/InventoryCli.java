@@ -38,15 +38,16 @@ public class InventoryCli {
             System.out.println("""
                     ===== INVENTORY =====
                     
-Show inventory
-Add item
-Remove item
-Find item
-Sort items
-Equip weapon
-Show equipment
-Unlock additional slots
-Back to main menu
+1. Show inventory
+2. Add item
+3. Remove item
+4. Find item
+5. Sort items
+6. Equip weapon
+7. Show equipment
+8. Unlock additional slots
+
+0. Back to main menu
 """);
 
             try {
@@ -160,9 +161,9 @@ Back to main menu
 
             ===== SORT ITEMS =====
             
-Sort by category
-Sort by name
-Sort by weight""");
+1. Sort by category
+2. Sort by name
+3. Sort by weight""");
 
         String choice = ask("Choose sorting method");
 

@@ -100,7 +100,7 @@ public class ItemService {
         if (name == null || name.isBlank() || name.length() > 120) {
             throw new IllegalArgumentException("Name must be 1-120 characters");
         }
-        if (weight == null || weight.compareTo(BigDecimal.ZERO) <= 0) {
+        if (weight == null || weight.compareTo(BigDecimal.ZERO) < 0) { //= eller ej
             throw new IllegalArgumentException("Weight must be provided and cannot be negative");
         }
         if (category == null) {
