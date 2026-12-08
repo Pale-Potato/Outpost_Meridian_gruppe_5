@@ -6,6 +6,7 @@ import org.example.service.EquipmentService;
 import org.example.service.InventoryService;
 import org.example.service.ItemService;
 
+import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.List;
 
@@ -96,7 +97,7 @@ public class InventoryFacade {
     /**
      * Returnerer den samlede vægt af alle eksemplarer i inventaret.
      */
-    public double getCurrentWeight() throws SQLException {
+    public BigDecimal getCurrentWeight() throws SQLException {
         return inventoryService.getCurrentWeight();
     }
 

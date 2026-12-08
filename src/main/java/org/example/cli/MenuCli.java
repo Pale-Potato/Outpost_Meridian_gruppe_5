@@ -1,6 +1,7 @@
 package org.example.cli;
 
 import org.example.model.Character;
+import org.example.facade.InventoryFacade;
 import org.example.repository.CharacterRepository;
 import org.example.repository.InventoryRepository;
 import org.example.service.InventoryService;
@@ -134,13 +135,15 @@ public class MenuCli {
                         id -> new EquipmentService()
                 );
 
-        // Opret karakterens inventory-menu
-        InventoryCli inventoryCli = new InventoryCli(
-                input,
+        // Saml karakterens services i facaden og genbrug det eksisterende udstyr.
+        InventoryFacade facade = new InventoryFacade(
                 inventoryService,
                 itemService,
                 equipmentService
         );
+
+        // Inventarmenuen bruger facaden til sine handlinger.
+        InventoryCli inventoryCli = new InventoryCli(input, facade);
 
         // Start inventory-menuen
         inventoryCli.run();

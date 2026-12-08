@@ -318,7 +318,6 @@ public class InventoryRepository {
         }
     }
 
-//skal den laves til BigDecimal?
     public BigDecimal getCurrentWeight(Integer inventoryID) throws SQLException {
 
         String sql = """

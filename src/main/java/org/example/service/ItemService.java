@@ -1,16 +1,14 @@
 package org.example.service;
 
 import java.math.BigDecimal;
+import java.sql.SQLException;
+import java.util.Comparator;
+import java.util.List;
 
 import org.example.model.items.Category;
 import org.example.model.items.HandType;
 import org.example.model.items.Item;
 import org.example.repository.ItemRepository;
-
-import java.sql.SQLException;
-import java.util.Comparator;
-import java.util.EnumSet;
-import java.util.List;
 
 public class ItemService {
     private final ItemRepository repository;
@@ -26,9 +24,7 @@ public class ItemService {
     }
 
     public Item getItem(int id) throws SQLException {
-        if (id <= 0) {
-            throw new IllegalArgumentException("ID must be positive");
-        }
+        validateId(id);
         return repository.getItemById(id);
     }
 
@@ -36,34 +32,24 @@ public class ItemService {
         return repository.getAllItems();
     }
 
-
     public void updateItem(int id, String name, BigDecimal weight, Category category, HandType handType) throws SQLException {
-        if (id <= 0) {
-            throw new IllegalArgumentException("ID must be positive");
-        }
+        validateId(id);
         validateItem(name, weight, category, handType);
         Item item = new Item(name, weight, category, handType);
-        repository.updateItem(id,item);
+        repository.updateItem(id, item);
     }
-
 
     public void deleteItem(int id) throws SQLException {
-        if (id <= 0) {
-            throw new IllegalArgumentException("ID must be positive");
-        }
+        validateId(id);
         repository.deleteItem(id);
     }
-
 
     public List<Item> searchItems(String query) throws SQLException {
         if (query == null || query.isBlank()) {
             return getAllItems();
         }
-
         return repository.getItemByName(query);
     }
-
-
 
     public List<Item> getItemByCategory(Category category) throws SQLException {
         if (category == null) {
@@ -87,7 +73,7 @@ public class ItemService {
         return bubbleSort(Comparator.comparing(Item::getWeight));
     }
 
-    //Bubble Sort
+    // Bubble Sort
     private List<Item> bubbleSort(Comparator<Item> comparator) throws SQLException {
         List<Item> items = repository.getAllItems();
         int n = items.size();
@@ -104,59 +90,24 @@ public class ItemService {
         return items;
     }
 
+    private void validateId(int id) {
+        if (id <= 0) {
+            throw new IllegalArgumentException("ID must be positive");
+        }
+    }
+
     public void validateItem(String name, BigDecimal weight, Category category, HandType handType) {
         if (name == null || name.isBlank() || name.length() > 120) {
             throw new IllegalArgumentException("Name must be 1-120 characters");
         }
-        if (weight == null || weight.compareTo(BigDecimal.ZERO) < 0) {
+        if (weight == null || weight.compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("Weight must be provided and cannot be negative");
         }
         if (category == null) {
             throw new IllegalArgumentException("Item must have a category");
         }
         if (handType == null) {
-            throw new IllegalArgumentException("Item must have a hand type");
+            throw new IllegalArgumentException("Item must have a handtype");
         }
     }
-
-
-    public boolean validateItemName(String name) {
-        return name != null && !name.isBlank() && name.length() <= 120;
-    }
-
-
-    public boolean validateWeight(BigDecimal weight) {
-        return weight != null && weight.compareTo(BigDecimal.ZERO) > 0;
-    }
-
-
-    public boolean validateCategory(Category category) {
-        return category != null && EnumSet.of(
-                Category.WEAPONS,
-                Category.TOOLS,
-                Category.ARMOR,
-                Category.CONSUMABLES,
-                Category.SPECIALS
-        ).contains(category);
-    }
-
-    public boolean validateHandType(HandType handType) {
-        return handType != null && EnumSet.of(
-                HandType.PRIMARY,
-                HandType.OFF_HAND,
-                HandType.TWO_HANDED
-        ).contains(handType);
-    }
-
-
-    public boolean validateStackable(boolean stackable, Category category) {
-        if (category == null) {
-            return false;
-        }
-        if (stackable) {
-            return category == Category.CONSUMABLES;
-        }
-        return true;
-    }
-
 }

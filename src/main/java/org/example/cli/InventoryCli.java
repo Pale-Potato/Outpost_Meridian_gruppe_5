@@ -1,8 +1,6 @@
 package org.example.cli;
 
-import org.example.service.InventoryService;
-import org.example.service.ItemService;
-import org.example.service.EquipmentService;
+import org.example.facade.InventoryFacade;
 import org.example.model.Inventory;
 import org.example.model.items.Item;
 import org.example.model.items.Category;
@@ -18,19 +16,14 @@ import java.util.Locale;
 public class InventoryCli {
 
     private final Scanner input;
-    private final InventoryService inventoryService;
-    private final ItemService itemService;
-    private final EquipmentService equipmentService;
+    private final InventoryFacade facade;
 
-    public InventoryCli(Scanner input,
-                        InventoryService inventoryService,
-                        ItemService itemService,
-                        EquipmentService equipmentService) {
-
+    /**
+     * Opretter menuen med brugerinput og facaden til inventarets handlinger.
+     */
+    public InventoryCli(Scanner input, InventoryFacade facade) {
         this.input = input;
-        this.inventoryService = inventoryService;
-        this.itemService = itemService;
-        this.equipmentService = equipmentService;
+        this.facade = facade;
     }
 
     private String ask(String prompt) {
@@ -43,38 +36,21 @@ public class InventoryCli {
     public void run() {
         while (true) {
             System.out.println("""
-                
-                  OUTPOST MERIDIAN
-                 INVENTORY SYSTEM
-
-          SYSTEM ACCESS                         ONLINE
-          ------------------------------------------
-
-          INVENTORY
-
-            1   Show inventory
-            2   Add item
-            3   Remove item
-            4   Find item
-            5   Sort items
-
-          EQUIPMENT
-
-            6   Equip weapon
-            7   Show equipment
-
-          STORAGE
-
-            8   Unlock additional slots
-
-          ------------------------------------------
-            0   Back to main menu
-
-          COMMAND INPUT >
-                """);
+                    ===== INVENTORY =====
+                    
+Show inventory
+Add item
+Remove item
+Find item
+Sort items
+Equip weapon
+Show equipment
+Unlock additional slots
+Back to main menu
+""");
 
             try {
-                switch (input.nextLine().strip()) {
+                switch (ask("Choose")) {
                     case "1" -> showInventory();
                     case "2" -> addItem();
                     case "3" -> removeItem();
@@ -86,9 +62,7 @@ public class InventoryCli {
                     case "0" -> {
                         return;
                     }
-                    default -> System.out.println(
-                            "Invalid command. Please select 0-8."
-                    );
+                    default -> System.out.println("Choose from 0 to 8.");
                 }
 
             } catch (NumberFormatException e) {
@@ -110,8 +84,8 @@ public class InventoryCli {
 
     private void showInventory() throws SQLException {
 
-        List<Item> items = inventoryService.getInventoryItems();
-        Inventory inventory = inventoryService.getInventory();
+        List<Item> items = facade.getInventoryItems();
+        Inventory inventory = facade.getInventory();
 
         System.out.println("\n===== YOUR INVENTORY =====");
 
@@ -126,13 +100,13 @@ public class InventoryCli {
         System.out.println(
                 "Total weight: "
                         + String.format(Locale.US, "%.1f",
-                        inventoryService.getCurrentWeight())
+                        facade.getCurrentWeight())
                         + " / " + inventory.getMaxWeight() + " kg"
         );
 
         System.out.println(
                 "Used slots: "
-                        + inventoryService.getUsedSlots()
+                        + facade.getUsedSlots()
                         + " / " + inventory.getUnlockedSlots()
         );
     }
@@ -142,7 +116,7 @@ public class InventoryCli {
         int itemID = Integer.parseInt(ask("Item ID"));
         int quantity = Integer.parseInt(ask("Quantity"));
 
-        boolean added = inventoryService.addItem(itemID, quantity);
+        boolean added = facade.addItem(itemID, quantity);
 
         if (added) {
             System.out.println("Item added to inventory.");
@@ -156,7 +130,7 @@ public class InventoryCli {
         int itemID = Integer.parseInt(ask("Item ID"));
         int quantity = Integer.parseInt(ask("Quantity"));
 
-        boolean removed = inventoryService.removeItem(itemID, quantity);
+        boolean removed = facade.removeItem(itemID, quantity);
 
         if (removed) {
             System.out.println("Item removed from inventory.");
@@ -169,7 +143,7 @@ public class InventoryCli {
 
         String search = ask("Enter item name");
 
-        List<Item> items = itemService.searchItems(search);
+        List<Item> items = facade.searchItems(search);
 
         System.out.println("\n===== SEARCH RESULTS =====");
 
@@ -183,48 +157,55 @@ public class InventoryCli {
     private void sortItems() throws SQLException {
 
         System.out.println("""
-                
-                ===== SORT ITEMS =====
-                1. Sort by category
-                2. Sort by name
-                3. Sort by weight
-                """);
+
+            ===== SORT ITEMS =====
+            
+Sort by category
+Sort by name
+Sort by weight""");
 
         String choice = ask("Choose sorting method");
 
-        List<Item> sortedItems;
+        // Get only items belonging to this character's inventory
+        List<Item> sortedItems = facade.getInventoryItems();
 
         switch (choice) {
-            case "1" -> sortedItems = itemService.sortItemsByCategory();
-            case "2" -> sortedItems = itemService.sortItemsByName();
-            case "3" -> sortedItems = itemService.sortItemsByWeight();
+            case "1" ->
+                    sortedItems.sort(
+                            java.util.Comparator.comparing(
+                                    item -> item.getCategory().name(),
+                                    String.CASE_INSENSITIVE_ORDER
+                            )
+                    );
+
+            case "2" ->
+                    sortedItems.sort(
+                            java.util.Comparator.comparing(
+                                    Item::getName,
+                                    String.CASE_INSENSITIVE_ORDER
+                            )
+                    );
+
+            case "3" ->
+                    sortedItems.sort(
+                            java.util.Comparator.comparing(Item::getWeight)
+                    );
+
             default -> {
                 System.out.println("Invalid sorting choice.");
                 return;
             }
         }
 
-        System.out.println("\n===== SORTED ITEMS =====");
-        displayItems(sortedItems);
+        System.out.println("\n===== SORTED INVENTORY =====");
+        displayInventoryItems(sortedItems);
     }
 
     private void equipWeapon() throws SQLException {
 
         int itemID = Integer.parseInt(ask("Weapon ID"));
 
-        Item item = itemService.getItem(itemID);
-
-        if (item == null) {
-            System.out.println("Item not found.");
-            return;
-        }
-
-        if (item.getCategory() != Category.WEAPONS) {
-            System.out.println("This item is not a weapon.");
-            return;
-        }
-
-        equipmentService.equipItem(item);
+        facade.equipWeapon(itemID);
 
         System.out.println("Weapon equipped.");
     }
@@ -233,8 +214,8 @@ public class InventoryCli {
 
         System.out.println("\n===== EQUIPMENT =====");
 
-        Item primary = equipmentService.getPrimaryHand();
-        Item offHand = equipmentService.getOffHand();
+        Item primary = facade.getPrimaryHand();
+        Item offHand = facade.getOffHand();
 
         System.out.println("Primary hand: " +
                 (primary == null ? "Empty" : primary.getName()));
@@ -249,7 +230,7 @@ public class InventoryCli {
                 ask("How many additional slots?")
         );
 
-        boolean unlocked = inventoryService.unlockSlots(additionalSlots);
+        boolean unlocked = facade.unlockSlots(additionalSlots);
 
         if (unlocked) {
             System.out.println("Additional slots unlocked.");
