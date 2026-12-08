@@ -1,5 +1,7 @@
 package org.example.service;
 
+import java.math.BigDecimal;
+
 import org.example.model.Inventory;
 import org.example.model.items.Item;
 import org.example.repository.InventoryRepository;
@@ -10,7 +12,7 @@ import java.util.List;
 import java.util.Objects;
 
 public class InventoryService {
-    public static final double MAX_WEIGHT = 60.0;
+    public static final BigDecimal MAX_WEIGHT = new BigDecimal("60.00");
     public static final int START_SLOTS = 40;
     public static final int MAX_SLOTS = 160;
 
@@ -97,19 +99,33 @@ public class InventoryService {
         return repository.itemIsInInventory(inventoryID, itemId);
     }
 
-    public double getCurrentWeight() throws SQLException {
+    public BigDecimal getCurrentWeight() throws SQLException {
         return repository.getCurrentWeight(inventoryID);
     }
 
     public boolean hasEnoughWeightCapacity(Item item, int quantity) throws SQLException {
-        return item != null && quantity > 0
-                && validateWeight(getCurrentWeight() + item.getWeight() * quantity);
+        if (item == null || item.getWeight() == null || quantity <= 0) {
+            return false;
+        }
+
+        BigDecimal currentWeight = getCurrentWeight();
+        BigDecimal addedWeight = item.getWeight().multiply(BigDecimal.valueOf(quantity));
+        BigDecimal totalWeight = currentWeight.add(addedWeight);
+
+        return validateWeight(totalWeight);
     }
 
-    public boolean validateWeight(double totalWeight) throws SQLException {
+    public boolean validateWeight(BigDecimal totalWeight) throws SQLException {
+        if (totalWeight == null || totalWeight.compareTo(BigDecimal.ZERO) < 0) {
+            return false;
+        }
+
         Inventory inventory = getInventory();
-        return inventory != null && Double.isFinite(totalWeight)
-                && totalWeight >= 0 && totalWeight <= inventory.getMaxWeight();
+        if (inventory == null) {
+            return false;
+        }
+
+        return totalWeight.compareTo(inventory.getMaxWeight()) <= 0;
     }
 
     public int getUsedSlots() throws SQLException {

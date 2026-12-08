@@ -2,15 +2,16 @@ package org.example.model;
 
 import org.example.model.items.Item;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 public class Inventory {
     private List<Item> items;
     private int maxSlots;
-    private double maxWeight;
+    private BigDecimal maxWeight;
     private int unlockedSlots;
 
-    public Inventory(List<Item> items, int maxSlots, double maxWeight, int unlockedSlots) {
+    public Inventory(List<Item> items, int maxSlots, BigDecimal maxWeight, int unlockedSlots) {
         this.items = items;
         this.maxSlots = maxSlots;
         this.maxWeight = maxWeight;
@@ -25,7 +26,7 @@ public class Inventory {
         return maxSlots;
     }
 
-    public double getMaxWeight() {
+    public BigDecimal getMaxWeight() {
         return maxWeight;
     }
 

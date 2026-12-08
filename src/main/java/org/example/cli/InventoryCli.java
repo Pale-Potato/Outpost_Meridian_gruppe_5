@@ -1,5 +1,7 @@
 package org.example.cli;
 
+import java.math.BigDecimal;
+
 import org.example.service.InventoryService;
 import org.example.service.ItemService;
 import org.example.service.EquipmentService;
@@ -260,7 +262,7 @@ public class InventoryCli {
                 if (!displayedItems.containsKey(itemID)) {
 
                     int quantity = quantities.get(itemID);
-                    double totalWeight = item.getWeight() * quantity;
+                    BigDecimal totalWeight = item.getWeight().multiply(BigDecimal.valueOf(quantity));
 
                     System.out.println(
                             item.getName()

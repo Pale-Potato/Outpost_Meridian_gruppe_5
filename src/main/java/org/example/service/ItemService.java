@@ -1,5 +1,7 @@
 package org.example.service;
 
+import java.math.BigDecimal;
+
 import org.example.model.items.Category;
 import org.example.model.items.HandType;
 import org.example.model.items.Item;
@@ -17,7 +19,7 @@ public class ItemService {
         this.repository = repository;
     }
 
-    public void createItem(String name, double weight, Category category, HandType handType) throws SQLException {
+    public void createItem(String name, BigDecimal weight, Category category, HandType handType) throws SQLException {
         validateItem(name, weight, category, handType);
         Item item = new Item(name, weight, category, handType);
         repository.createItem(item);
@@ -35,7 +37,7 @@ public class ItemService {
     }
 
 
-    public void updateItem(int id, String name, double weight, Category category, HandType handType) throws SQLException {
+    public void updateItem(int id, String name, BigDecimal weight, Category category, HandType handType) throws SQLException {
         if (id <= 0) {
             throw new IllegalArgumentException("ID must be positive");
         }
@@ -65,7 +67,7 @@ public class ItemService {
 
     public List<Item> getItemByCategory(Category category) throws SQLException {
         if (category == null) {
-            throw new IllegalArgumentException("Du skal vælge en kategori.");
+            throw new IllegalArgumentException("Please select a category.");
         }
         return repository.getItemByCategory(category);
     }
@@ -82,7 +84,7 @@ public class ItemService {
 
     // 10. +sortItemsByWeight (Bubble Sort)
     public List<Item> sortItemsByWeight() throws SQLException {
-        return bubbleSort(Comparator.comparingDouble(Item::getWeight));
+        return bubbleSort(Comparator.comparing(Item::getWeight));
     }
 
     //Bubble Sort
@@ -102,12 +104,12 @@ public class ItemService {
         return items;
     }
 
-    public void validateItem(String name, double weight, Category category, HandType handType) {
+    public void validateItem(String name, BigDecimal weight, Category category, HandType handType) {
         if (name == null || name.isBlank() || name.length() > 120) {
             throw new IllegalArgumentException("Name must be 1-120 characters");
         }
-        if (weight < 0) {
-            throw new IllegalArgumentException("Weight cannot be negative");
+        if (weight == null || weight.compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("Weight must be provided and cannot be negative");
         }
         if (category == null) {
             throw new IllegalArgumentException("Item must have a category");
@@ -123,8 +125,8 @@ public class ItemService {
     }
 
 
-    public boolean validateWeight(double weight) {
-        return weight > 0;
+    public boolean validateWeight(BigDecimal weight) {
+        return weight != null && weight.compareTo(BigDecimal.ZERO) > 0;
     }
 
 
@@ -158,7 +160,7 @@ public class ItemService {
     }
 
 
-    public boolean ValidateItem(String name, double weight, Category category, HandType handType, boolean stackable) {
+    public boolean ValidateItem(String name, BigDecimal weight, Category category, HandType handType, boolean stackable) {
         return validateItemName(name)
                 && validateWeight(weight)
                 && validateCategory(category)

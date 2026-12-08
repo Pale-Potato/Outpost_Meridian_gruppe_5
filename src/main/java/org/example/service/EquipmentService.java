@@ -32,7 +32,7 @@ public class EquipmentService {
                 PRIMARY = item;
                 OFF_HAND = item; // Eller sæt offHand = null, alt efter hvordan du viser det i UI
             }
-            default -> throw new IllegalArgumentException("Dette item kan ikke udstyres i hænderne");
+            default -> throw new IllegalArgumentException("This item cannot be equipped in your hands.");
         }
     }
 

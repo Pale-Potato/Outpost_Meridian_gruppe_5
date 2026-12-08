@@ -4,6 +4,7 @@ import org.example.database.DatabaseConnection;
 import org.example.model.Inventory;
 import org.example.model.items.*;
 
+import java.math.BigDecimal;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,7 +21,7 @@ public class InventoryRepository {
                     return null;
                 }
                 return new Inventory(getInventoryItems(inventoryID),
-                        result.getInt("maxSlots"), result.getDouble("maxWeight"),
+                        result.getInt("maxSlots"), result.getBigDecimal("maxWeight"),
                         result.getInt("unlockedSlots"));
             }
         }
@@ -77,7 +78,7 @@ public class InventoryRepository {
             statement.setInt(1, characterID);
             statement.setInt(2, inventory.getMaxSlots());
             statement.setInt(3, inventory.getUnlockedSlots());
-            statement.setDouble(4, inventory.getMaxWeight());
+            statement.setBigDecimal(4, inventory.getMaxWeight());
 
             statement.executeUpdate();
         }
@@ -108,7 +109,7 @@ public class InventoryRepository {
                     return new Inventory(
                             items,
                             result.getInt("maxSlots"),
-                            result.getDouble("maxWeight"),
+                            result.getBigDecimal("maxWeight"),
                             result.getInt("unlockedSlots")
                     );
                 }
@@ -153,7 +154,7 @@ public class InventoryRepository {
                     Item item = new Item(
                             result.getInt("itemID"),
                             result.getString("itemName"),
-                            result.getDouble("weight"),
+                            result.getBigDecimal("weight"),
                             Category.valueOf(result.getString("categoryName")),
                             handType
                     );
@@ -318,7 +319,7 @@ public class InventoryRepository {
     }
 
 //skal den laves til BigDecimal?
-    public double getCurrentWeight(Integer inventoryID) throws SQLException {
+    public BigDecimal getCurrentWeight(Integer inventoryID) throws SQLException {
 
         String sql = """
                 SELECT SUM(items.weight * inventory_items.quantity) AS totalWeight
@@ -336,12 +337,12 @@ public class InventoryRepository {
             try (ResultSet result = statement.executeQuery()) {
 
                 if (result.next()) {
-                    return result.getDouble("totalWeight");
+                    return result.getBigDecimal("totalWeight");
                 }
             }
         }
 
-        return 0.0;
+        return BigDecimal.ZERO;
     }
 
 

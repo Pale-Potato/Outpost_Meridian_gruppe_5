@@ -1,13 +1,15 @@
 package org.example.model.items;
 
+import java.math.BigDecimal;
+
 public class Item {
     private Integer id;
     private String name;
-    private double weight;
+    private BigDecimal weight;
     private Category category;
     private HandType handType;
 
-    public Item(Integer id, String name, double weight, Category category, HandType handType) {
+    public Item(Integer id, String name, BigDecimal weight, Category category, HandType handType) {
         this.id = id;
         this.name = name;
         this.weight = weight;
@@ -15,7 +17,7 @@ public class Item {
         this.handType = handType;
     }
 
-    public Item( String name, double weight, Category category, HandType handType) {
+    public Item( String name, BigDecimal weight, Category category, HandType handType) {
         this(null, name, weight, category, handType);
     }
 
@@ -27,7 +29,7 @@ public class Item {
         return name;
     }
 
-    public double getWeight() {
+    public BigDecimal getWeight() {
         return weight;
     }
 

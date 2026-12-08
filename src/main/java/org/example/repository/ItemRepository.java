@@ -2,6 +2,7 @@ package org.example.repository;
 import org.example.database.DatabaseConnection;
 import org.example.model.items.*;
 
+import java.math.BigDecimal;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -16,7 +17,7 @@ public class ItemRepository {
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, item.getName());
-            statement.setDouble(2, item.getWeight());
+            statement.setBigDecimal(2, item.getWeight());
             statement.setInt(3, getCategoryID(item.getCategory()));
             statement.setInt(4, getHandTypeID(item.getHandType()));
             statement.setBoolean(5, item instanceof Stackable);
@@ -27,7 +28,7 @@ public class ItemRepository {
     public Item createItemFromData(
             Integer id,
             String name,
-            double weight,
+            BigDecimal weight,
             Category category,
             HandType handType) {
 
@@ -85,7 +86,7 @@ public class ItemRepository {
                     return createItemFromData(
                             result.getInt("itemID"),
                             result.getString("itemName"),
-                            result.getDouble("weight"),
+                            result.getBigDecimal("weight"),
                             Category.valueOf(result.getString("categoryName")),
                             handType
                     );
@@ -125,7 +126,7 @@ public class ItemRepository {
                     Item item = createItemFromData(
                             result.getInt("itemID"),
                             result.getString("itemName"),
-                            result.getDouble("weight"),
+                            result.getBigDecimal("weight"),
                             Category.valueOf(result.getString("categoryName")),
                             handType
                     );
@@ -150,7 +151,7 @@ public class ItemRepository {
              PreparedStatement statement = connection.prepareStatement(sql)) {
 
             statement.setString(1, item.getName());
-            statement.setDouble(2, item.getWeight());
+            statement.setBigDecimal(2, item.getWeight());
             statement.setInt(3, getCategoryID(item.getCategory()));
 
             if (item.getHandType() == null) {
@@ -234,7 +235,7 @@ public class ItemRepository {
                     Item item = createItemFromData(
                             result.getInt("itemID"),
                             result.getString("itemName"),
-                            result.getDouble("weight"),
+                            result.getBigDecimal("weight"),
                             Category.valueOf(result.getString("categoryName")),
                             handType
                     );
@@ -279,7 +280,7 @@ public class ItemRepository {
                     Item item = createItemFromData(
                             result.getInt("itemID"),
                             result.getString("itemName"),
-                            result.getDouble("weight"),
+                            result.getBigDecimal("weight"),
                             Category.valueOf(result.getString("categoryName")),
                             handType
                     );
