@@ -115,7 +115,7 @@ public class ItemService {
             throw new IllegalArgumentException("Item must have a category");
         }
         if (handType == null) {
-            throw new IllegalArgumentException("Item must have a handtype");
+            throw new IllegalArgumentException("Item must have a hand type");
         }
     }
 
@@ -159,12 +159,4 @@ public class ItemService {
         return true;
     }
 
-
-    public boolean ValidateItem(String name, BigDecimal weight, Category category, HandType handType, boolean stackable) {
-        return validateItemName(name)
-                && validateWeight(weight)
-                && validateCategory(category)
-                && validateHandType(handType)
-                && validateStackable(stackable, category);
-    }
 }

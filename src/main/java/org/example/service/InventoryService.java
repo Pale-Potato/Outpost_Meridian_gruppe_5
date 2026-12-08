@@ -125,7 +125,7 @@ public class InventoryService {
             return false;
         }
 
-        return totalWeight.compareTo(inventory.getMaxWeight()) <= 0;
+        return totalWeight.compareTo(inventory.getMaxWeight()) < 0; //fjernet =0
     }
 
     public int getUsedSlots() throws SQLException {
