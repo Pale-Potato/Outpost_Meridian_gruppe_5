@@ -1,14 +1,13 @@
 package org.example.cli;
 
-import java.math.BigDecimal;
-
 import org.example.service.InventoryService;
 import org.example.service.ItemService;
 import org.example.service.EquipmentService;
 import org.example.model.Inventory;
 import org.example.model.items.Item;
-import org.example.model.items.Stackable;
+import org.example.model.items.Category;
 
+import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Scanner;
@@ -39,23 +38,43 @@ public class InventoryCli {
         return input.nextLine().strip();
     }
 
+
+
     public void run() {
         while (true) {
             System.out.println("""
-                    ===== INVENTORY =====
-                    1. Show inventory
-                    2. Add item
-                    3. Remove item
-                    4. Find item
-                    5. Sort items
-                    6. Equip weapon
-                    7. Show equipment
-                    8. Unlock additional slots
-                    0. Back to main menu
-                    """);
+                
+                  OUTPOST MERIDIAN
+                 INVENTORY SYSTEM
+
+          SYSTEM ACCESS                         ONLINE
+          ------------------------------------------
+
+          INVENTORY
+
+            1   Show inventory
+            2   Add item
+            3   Remove item
+            4   Find item
+            5   Sort items
+
+          EQUIPMENT
+
+            6   Equip weapon
+            7   Show equipment
+
+          STORAGE
+
+            8   Unlock additional slots
+
+          ------------------------------------------
+            0   Back to main menu
+
+          COMMAND INPUT >
+                """);
 
             try {
-                switch (ask("Choose")) {
+                switch (input.nextLine().strip()) {
                     case "1" -> showInventory();
                     case "2" -> addItem();
                     case "3" -> removeItem();
@@ -67,7 +86,9 @@ public class InventoryCli {
                     case "0" -> {
                         return;
                     }
-                    default -> System.out.println("Choose from 0 to 8.");
+                    default -> System.out.println(
+                            "Invalid command. Please select 0-8."
+                    );
                 }
 
             } catch (NumberFormatException e) {
@@ -84,6 +105,8 @@ public class InventoryCli {
             }
         }
     }
+
+
 
     private void showInventory() throws SQLException {
 
@@ -196,7 +219,7 @@ public class InventoryCli {
             return;
         }
 
-        if (item.getCategory() != org.example.model.items.Category.WEAPONS) {
+        if (item.getCategory() != Category.WEAPONS) {
             System.out.println("This item is not a weapon.");
             return;
         }
@@ -238,24 +261,20 @@ public class InventoryCli {
     private void displayInventoryItems(List<Item> items) {
 
         Map<Integer, Integer> quantities = new LinkedHashMap<>();
-        Map<Integer, Item> stackableItems = new LinkedHashMap<>();
+        Map<Integer, Boolean> displayedItems = new LinkedHashMap<>();
 
+        // Count consumables with the same ID
         for (Item item : items) {
 
-            if (item instanceof Stackable stackable
-                    && stackable.stackable()) {
-
+            if (item.getCategory() == Category.CONSUMABLES) {
                 quantities.merge(item.getId(), 1, Integer::sum);
-                stackableItems.putIfAbsent(item.getId(), item);
             }
         }
 
-        Map<Integer, Boolean> displayedItems = new LinkedHashMap<>();
-
+        // Display inventory items
         for (Item item : items) {
 
-            if (item instanceof Stackable stackable
-                    && stackable.stackable()) {
+            if (item.getCategory() == Category.CONSUMABLES) {
 
                 int itemID = item.getId();
 
