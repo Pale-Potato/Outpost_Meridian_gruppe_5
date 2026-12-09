@@ -2,37 +2,19 @@ package org.example.cli;
 
 import org.example.model.Character;
 import org.example.facade.InventoryFacade;
-import org.example.repository.CharacterRepository;
-import org.example.repository.InventoryRepository;
-import org.example.service.InventoryService;
-import org.example.service.ItemService;
-import org.example.service.EquipmentService;
 
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Scanner;
-import java.util.HashMap;
-import java.util.Map;
 
 public class MenuCli {
 
     private final Scanner input;
-    private final CharacterRepository characterRepository;
-    private final InventoryRepository inventoryRepository;
-    private final ItemService itemService;
+    private final InventoryFacade facade;
 
-    private final Map<Integer, EquipmentService> equipmentServices =
-            new HashMap<>();
-
-    public MenuCli(Scanner input,
-                   CharacterRepository characterRepository,
-                   InventoryRepository inventoryRepository,
-                   ItemService itemService) {
-
+    public MenuCli(Scanner input, InventoryFacade facade) {
         this.input = input;
-        this.characterRepository = characterRepository;
-        this.inventoryRepository = inventoryRepository;
-        this.itemService = itemService;
+        this.facade = facade;
     }
 
     private String ask(String prompt) {
@@ -55,13 +37,15 @@ public class MenuCli {
 
                 case "1" -> chooseCharacter();
 
-                case "2" -> System.out.println("Exploration coming soon.");
+                case "2" ->
+                        System.out.println("Exploration coming soon.");
 
                 case "0" -> {
                     return;
                 }
 
-                default -> System.out.println("Choose from 0 to 2.");
+                default ->
+                        System.out.println("Choose from 0 to 2.");
             }
         }
     }
@@ -70,8 +54,7 @@ public class MenuCli {
 
         try {
 
-            List<Character> characters =
-                    characterRepository.getAllCharacters();
+            List<Character> characters = facade.getAllCharacters();
 
             System.out.println("\n===== SELECT CHARACTER =====");
 
@@ -113,39 +96,28 @@ public class MenuCli {
         }
     }
 
-    private void openInventory(Character character) throws SQLException {
+    private void openInventory(Character character) {
 
-        // Find karakterens inventory
-        Integer inventoryID =
-                inventoryRepository.getInventoryIdByCharacter(character.getId());
+        try {
 
-        if (inventoryID == null) {
-            System.out.println("This character does not have an inventory.");
-            return;
-        }
+            boolean selected =
+                    facade.selectCharacter(character.getId());
 
-        // Opret en InventoryService til karakteren
-        InventoryService inventoryService =
-                new InventoryService(inventoryID);
-
-        // Genbrug karakterens EquipmentService
-        EquipmentService equipmentService =
-                equipmentServices.computeIfAbsent(
-                        character.getId(),
-                        id -> new EquipmentService()
+            if (!selected) {
+                System.out.println(
+                        "This character does not have an inventory."
                 );
+                return;
+            }
 
-        // Saml karakterens services i facaden og genbrug det eksisterende udstyr.
-        InventoryFacade facade = new InventoryFacade(
-                inventoryService,
-                itemService,
-                equipmentService
-        );
+            InventoryCli inventoryCli =
+                    new InventoryCli(input, facade);
 
-        // Inventarmenuen bruger facaden til sine handlinger.
-        InventoryCli inventoryCli = new InventoryCli(input, facade);
+            inventoryCli.run();
 
-        // Start inventory-menuen
-        inventoryCli.run();
+        } catch (SQLException e) {
+
+            System.out.println("Database error: " + e.getMessage());
+        }
     }
 }
