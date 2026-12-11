@@ -3,6 +3,7 @@ package org.example.cli;
 import org.example.facade.InventoryFacade;
 import org.example.model.Inventory;
 import org.example.model.items.Item;
+import org.example.model.items.Stackable;
 import org.example.model.items.Category;
 
 import java.math.BigDecimal;
@@ -36,19 +37,19 @@ public class InventoryCli {
     public void run() {
         while (true) {
             System.out.println("""
-                    ===== INVENTORY =====
-                    
-1. Show inventory
-2. Add item
-3. Remove item
-4. Find item
-5. Sort items
-6. Equip weapon
-7. Show equipment
-8. Unlock additional slots
+        ===== INVENTORY =====
 
-0. Back to main menu
-""");
+        1. Show inventory
+        2. Add item
+        3. Remove item
+        4. Find item
+        5. Sort items
+        6. Equip weapon
+        7. Show equipment
+        8. Unlock additional slots
+
+        0. Back to main menu
+        """);
 
             try {
                 switch (ask("Choose")) {
@@ -155,42 +156,33 @@ public class InventoryCli {
         }
     }
 
+
     private void sortItems() throws SQLException {
 
         System.out.println("""
+    ===== SORT ITEMS =====
 
-            ===== SORT ITEMS =====
-            
-1. Sort by category
-2. Sort by name
-3. Sort by weight""");
+    1. Sort by category
+    2. Sort by name
+    3. Sort by weight
+    """);
 
         String choice = ask("Choose sorting method");
 
         // Get only items belonging to this character's inventory
-        List<Item> sortedItems = facade.getInventoryItems();
+        List<Item> inventoryItems = facade.getInventoryItems();
+
+        List<Item> sortedItems;
 
         switch (choice) {
             case "1" ->
-                    sortedItems.sort(
-                            java.util.Comparator.comparing(
-                                    item -> item.getCategory().name(),
-                                    String.CASE_INSENSITIVE_ORDER
-                            )
-                    );
+                    sortedItems = facade.sortItemsByCategory(inventoryItems);
 
             case "2" ->
-                    sortedItems.sort(
-                            java.util.Comparator.comparing(
-                                    Item::getName,
-                                    String.CASE_INSENSITIVE_ORDER
-                            )
-                    );
+                    sortedItems = facade.sortItemsByName(inventoryItems);
 
             case "3" ->
-                    sortedItems.sort(
-                            java.util.Comparator.comparing(Item::getWeight)
-                    );
+                    sortedItems = facade.sortItemsByWeight(inventoryItems);
 
             default -> {
                 System.out.println("Invalid sorting choice.");
@@ -202,6 +194,7 @@ public class InventoryCli {
         displayInventoryItems(sortedItems);
     }
 
+
     private void equipWeapon() throws SQLException {
 
         int itemID = Integer.parseInt(ask("Weapon ID"));
@@ -211,7 +204,7 @@ public class InventoryCli {
         System.out.println("Weapon equipped.");
     }
 
-    private void showEquipment() {
+    private void showEquipment() throws SQLException{
 
         System.out.println("\n===== EQUIPMENT =====");
 
@@ -241,13 +234,11 @@ public class InventoryCli {
     }
 
     private void displayInventoryItems(List<Item> items) {
-
         Map<Integer, Integer> quantities = new LinkedHashMap<>();
         Map<Integer, Boolean> displayedItems = new LinkedHashMap<>();
 
         // Count consumables with the same ID
         for (Item item : items) {
-
             if (item.getCategory() == Category.CONSUMABLES) {
                 quantities.merge(item.getId(), 1, Integer::sum);
             }
@@ -257,32 +248,36 @@ public class InventoryCli {
         for (Item item : items) {
 
             if (item.getCategory() == Category.CONSUMABLES) {
-
                 int itemID = item.getId();
 
+                // Only display each consumable once
                 if (!displayedItems.containsKey(itemID)) {
 
                     int quantity = quantities.get(itemID);
-                    BigDecimal totalWeight = item.getWeight().multiply(BigDecimal.valueOf(quantity));
+                    int maxStackSize = 5;
 
-                    System.out.println(
-                            item.getName()
-                                    + " x" + quantity
-                                    + " "
-                                    + String.format(Locale.US, "%.1f", totalWeight)
-                                    + " kg"
-                    );
+                    // Split the total quantity into stacks of maxStackSize
+                    while (quantity > 0) {
+                        int stackQuantity = Math.min(quantity, maxStackSize);
+
+                        BigDecimal totalWeight = item.getWeight()
+                                .multiply(BigDecimal.valueOf(stackQuantity));
+
+                        System.out.println(
+                                item.getName() + " x" + stackQuantity + " " +
+                                        String.format(Locale.US, "%.1f", totalWeight) + " kg"
+                        );
+
+                        quantity -= stackQuantity;
+                    }
 
                     displayedItems.put(itemID, true);
                 }
 
             } else {
-
                 System.out.println(
-                        item.getName()
-                                + " x1 "
-                                + String.format(Locale.US, "%.1f", item.getWeight())
-                                + " kg"
+                        item.getName() + " x1 " +
+                                String.format(Locale.US, "%.1f", item.getWeight()) + " kg"
                 );
             }
         }

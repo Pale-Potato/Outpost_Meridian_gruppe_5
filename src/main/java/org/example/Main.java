@@ -5,6 +5,7 @@ import org.example.facade.InventoryFacade;
 import org.example.repository.CharacterRepository;
 import org.example.repository.InventoryRepository;
 import org.example.service.ItemService;
+import org.example.service.CharacterService;
 import org.example.repository.ItemRepository;
 
 import java.util.Scanner;
@@ -24,11 +25,11 @@ public class Main {
         ItemService itemService =
                 new ItemService(new ItemRepository());
 
-        InventoryFacade facade = new InventoryFacade(
-                characterRepository,
-                inventoryRepository,
-                itemService
+        CharacterService characterService = new CharacterService(
+                characterRepository, inventoryRepository
         );
+
+        InventoryFacade facade = new InventoryFacade(characterService, itemService);
 
         MenuCli menuCli = new MenuCli(input, facade);
 

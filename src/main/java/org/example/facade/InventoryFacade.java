@@ -1,11 +1,10 @@
-
 package org.example.facade;
 
 import org.example.model.Character;
 import org.example.model.items.Item;
 import org.example.model.Inventory;
-import org.example.repository.CharacterRepository;
-import org.example.repository.InventoryRepository;
+import org.example.repository.EquipmentRepository;
+import org.example.service.CharacterService;
 import org.example.service.EquipmentService;
 import org.example.service.InventoryService;
 import org.example.service.ItemService;
@@ -18,9 +17,11 @@ import java.util.Map;
 
 public class InventoryFacade {
 
-    private final CharacterRepository characterRepository;
-    private final InventoryRepository inventoryRepository;
+    private final CharacterService characterService;
     private final ItemService itemService;
+
+    private final EquipmentRepository equipmentRepository =
+            new EquipmentRepository();
 
     private final Map<Integer, EquipmentService> equipmentServices =
             new HashMap<>();
@@ -29,12 +30,10 @@ public class InventoryFacade {
     private EquipmentService equipmentService;
 
     public InventoryFacade(
-            CharacterRepository characterRepository,
-            InventoryRepository inventoryRepository,
+            CharacterService characterService,
             ItemService itemService) {
 
-        this.characterRepository = characterRepository;
-        this.inventoryRepository = inventoryRepository;
+        this.characterService = characterService;
         this.itemService = itemService;
     }
 
@@ -43,13 +42,17 @@ public class InventoryFacade {
     // =========================
 
     public List<Character> getAllCharacters() throws SQLException {
-        return characterRepository.getAllCharacters();
+        return characterService.getAllCharacters();
     }
 
+    /**
+     * Bruger CharacterService til at kontrollere valget og finde inventory.
+     * Skifter derefter de aktive services og genbruger karakterens udstyr.
+     */
     public boolean selectCharacter(int characterID) throws SQLException {
 
         Integer inventoryID =
-                inventoryRepository.getInventoryIdByCharacter(characterID);
+                characterService.getInventoryIdForCharacter(characterID);
 
         if (inventoryID == null) {
             inventoryService = null;
@@ -61,7 +64,11 @@ public class InventoryFacade {
 
         equipmentService = equipmentServices.computeIfAbsent(
                 characterID,
-                id -> new EquipmentService()
+                id -> new EquipmentService(
+                        id,
+                        itemService,
+                        equipmentRepository
+                )
         );
 
         return true;
@@ -87,12 +94,19 @@ public class InventoryFacade {
         return inventoryService.addItem(itemID, quantity);
     }
 
+    /**
+     * Fjerner genstanden og beder derefter EquipmentService kontrollere udstyret.
+     * Reglen for, hvornår udstyret skal fjernes, ligger i servicen.
+     */
     public boolean removeItem(int itemID, int quantity) throws SQLException {
 
         boolean removed = inventoryService.removeItem(itemID, quantity);
 
-        if (removed && !inventoryService.validateItemExists(itemID)) {
-            equipmentService.unequipItem(itemID);
+        if (removed) {
+            equipmentService.unequipIfMissingFromInventory(
+                    itemID,
+                    inventoryService
+            );
         }
 
         return removed;
@@ -126,16 +140,16 @@ public class InventoryFacade {
         return itemService.searchItems(query);
     }
 
-    public List<Item> sortItemsByCategory() throws SQLException {
-        return itemService.sortItemsByCategory();
+    public List<Item> sortItemsByCategory(List<Item> items) {
+        return itemService.sortItemsByCategory(items);
     }
 
-    public List<Item> sortItemsByName() throws SQLException {
-        return itemService.sortItemsByName();
+    public List<Item> sortItemsByName(List<Item> items) {
+        return itemService.sortItemsByName(items);
     }
 
-    public List<Item> sortItemsByWeight() throws SQLException {
-        return itemService.sortItemsByWeight();
+    public List<Item> sortItemsByWeight(List<Item> items) {
+        return itemService.sortItemsByWeight(items);
     }
 
     // =========================
@@ -144,26 +158,14 @@ public class InventoryFacade {
 
     public void equipWeapon(int itemID) throws SQLException {
 
-        Item item = itemService.getItem(itemID);
-
-        if (item == null) {
-            throw new IllegalArgumentException("Item not found.");
-        }
-
-        if (!inventoryService.validateItemExists(itemID)) {
-            throw new IllegalArgumentException(
-                    "You do not have this item in your inventory."
-            );
-        }
-
-        equipmentService.equipWeapon(item);
+        equipmentService.equipWeapon(itemID, inventoryService);
     }
 
-    public Item getPrimaryHand() {
+    public Item getPrimaryHand() throws SQLException {
         return equipmentService.getPrimaryHand();
     }
 
-    public Item getOffHand() {
+    public Item getOffHand() throws SQLException {
         return equipmentService.getOffHand();
     }
 }

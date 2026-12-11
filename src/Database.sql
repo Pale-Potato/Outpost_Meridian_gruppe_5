@@ -90,3 +90,20 @@ VALUES
     ('PRIMARY'),
     ('OFF_HAND'),
     ('TWO_HANDED');
+
+-- CHARACTER EQUIPMENT
+CREATE TABLE IF NOT EXISTS character_equipment (
+                                                   characterID INT NOT NULL,
+                                                   handSlot VARCHAR(20) NOT NULL,
+                                                   itemID INT NOT NULL,
+
+                                                   PRIMARY KEY (characterID, handSlot),
+
+                                                   FOREIGN KEY (characterID)
+                                                       REFERENCES characters(characterID),
+
+                                                   FOREIGN KEY (itemID)
+                                                       REFERENCES items(itemID),
+
+                                                   CHECK (handSlot IN ('PRIMARY', 'OFF_HAND'))
+);

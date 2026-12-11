@@ -1,20 +1,23 @@
 package org.example.service;
 
 import java.math.BigDecimal;
+import java.sql.SQLException;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 
 import org.example.model.Inventory;
 import org.example.model.items.Item;
+import org.example.model.items.Stackable;
 import org.example.repository.InventoryRepository;
 import org.example.repository.ItemRepository;
-
-import java.sql.SQLException;
-import java.util.List;
-import java.util.Objects;
 
 public class InventoryService {
     public static final BigDecimal MAX_WEIGHT = new BigDecimal("60.00");
     public static final int START_SLOTS = 40;
     public static final int MAX_SLOTS = 160;
+    private static final int DEFAULT_MAX_STACK_SIZE = 5;
 
     private final InventoryRepository repository;
     private final ItemRepository itemRepository;
@@ -56,7 +59,6 @@ public class InventoryService {
     }
 
     public boolean addItem(Item item, int quantity) throws SQLException {
-        // Hent de aktuelle egenskaber fra databasen før validering.
         return item != null && addItem(item.getId(), quantity);
     }
 
@@ -125,11 +127,25 @@ public class InventoryService {
             return false;
         }
 
-        return totalWeight.compareTo(inventory.getMaxWeight()) < 0; //fjernet =0
+        return totalWeight.compareTo(inventory.getMaxWeight()) <= 0;
     }
 
     public int getUsedSlots() throws SQLException {
-        return repository.getUsedSlots(inventoryID);
+        int totalSlots = 0;
+        Set<Integer> seenItemIds = new HashSet<>();
+
+        for (Item item : getInventoryItems()) {
+            if (item == null || !seenItemIds.add(item.getId())) {
+                continue;
+            }
+            int qty = repository.getItemQuantity(inventoryID, item.getId());
+            if (itemRepository.isItemStackable(item.getId())) {
+                totalSlots += calculateUsedSlots(qty, getMaxStackSize(item));
+            } else {
+                totalSlots += qty;
+            }
+        }
+        return totalSlots;
     }
 
     public boolean hasEnoughSlots(Item item, int quantity) throws SQLException {
@@ -144,17 +160,31 @@ public class InventoryService {
         int neededSlots = quantity;
         boolean stackable = itemRepository.isItemStackable(itemId);
         if (stackable) {
-            boolean alreadyInInventory = repository.itemIsInInventory(inventoryID, itemId);
-            if (alreadyInInventory) {
-                neededSlots = 0;
-            } else {
-                neededSlots = 1;
-            }
+            int currentQuantity = repository.getItemQuantity(inventoryID, itemId);
+            int maxStackSize = getMaxStackSize(item);
+
+            int slotsBefore = calculateUsedSlots(currentQuantity, maxStackSize);
+            int slotsAfter = calculateUsedSlots(currentQuantity + quantity, maxStackSize);
+            neededSlots = slotsAfter - slotsBefore;
         }
 
-        int usedSlots = repository.getUsedSlots(inventoryID);
+        int usedSlots = getUsedSlots();
         int unlockedSlots = repository.getUnlockedSlots(inventoryID);
         return (long) usedSlots + neededSlots <= unlockedSlots;
+    }
+
+    private int getMaxStackSize(Item item) {
+        if (item instanceof Stackable stackable && stackable.getMaxStackSize() > 0) {
+            return stackable.getMaxStackSize();
+        }
+        return DEFAULT_MAX_STACK_SIZE;
+    }
+
+    private int calculateUsedSlots(int quantity, int maxStackSize) {
+        if (quantity <= 0) {
+            return 0;
+        }
+        return (quantity + maxStackSize - 1) / maxStackSize;
     }
 
     public boolean canStackItems(Item first, Item second) throws SQLException {
@@ -165,7 +195,6 @@ public class InventoryService {
             return false;
         }
 
-        // Databasen afgør, om denne item-type kan stables.
         return itemRepository.isItemStackable(first.getId());
     }
 

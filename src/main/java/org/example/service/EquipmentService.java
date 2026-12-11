@@ -3,79 +3,164 @@ package org.example.service;
 import org.example.model.items.HandType;
 import org.example.model.items.Category;
 import org.example.model.items.Item;
+import org.example.repository.EquipmentRepository;
+
+import java.sql.SQLException;
+import java.util.Map;
 
 public class EquipmentService {
-    private Item PRIMARY;
-    private Item OFF_HAND;
+
+    private final ItemService itemService;
+    private final EquipmentRepository equipmentRepository;
+    private final int characterID;
+
+    public EquipmentService(
+            int characterID,
+            ItemService itemService,
+            EquipmentRepository equipmentRepository) {
+
+        this.characterID = characterID;
+        this.itemService = itemService;
+        this.equipmentRepository = equipmentRepository;
+    }
 
     /**
-     * Kontrollerer, at genstanden er et våben, før det udstyres.
-     * Reglerne for de enkelte hænder genbruges fra equipItem.
+     * Henter våbnet, kontrollerer inventory og udstyrer det.
      */
-    public void equipWeapon(Item item) {
-        if (item == null || item.getCategory() != Category.WEAPONS) {
+    public void equipWeapon(int itemID, InventoryService inventoryService)
+            throws SQLException {
+
+        Item item = itemService.getItem(itemID);
+
+        if (item == null) {
+            throw new IllegalArgumentException("Item not found.");
+        }
+
+        if (!inventoryService.validateItemExists(itemID)) {
+            throw new IllegalArgumentException(
+                    "You do not have this item in your inventory."
+            );
+        }
+
+        if (item.getCategory() != Category.WEAPONS) {
             throw new IllegalArgumentException("This item is not a weapon.");
         }
+
         equipItem(item);
     }
 
     /**
-     * Fjerner genstanden fra de hænder, hvor den er udstyret.
-     * Begge hænder ryddes, hvis genstanden er et tohåndsvåben.
+     * Udstyrer genstanden efter dens HandType.
      */
-    public void unequipItem(int itemID) {
-        if (PRIMARY != null && PRIMARY.getId() == itemID) {
-            PRIMARY = null;
-        }
-        if (OFF_HAND != null && OFF_HAND.getId() == itemID) {
-            OFF_HAND = null;
-        }
-    }
+    private void equipItem(Item item) throws SQLException {
 
-    /**
-     * Udstyrer genstanden i de angivne hænder og erstatter udstyr, der er i vejen.
-     * Tohåndsudstyr optager begge hænder.
-     */
-    public void equipItem(Item item) {
-        if (item == null || item.getHandType() == null) {
-            throw new IllegalArgumentException("Item and HandType must have a value");
+        if (item.getHandType() == null) {
+            throw new IllegalArgumentException(
+                    "Item and HandType must have a value."
+            );
         }
+
+        Map<HandType, Item> equipment =
+                equipmentRepository.getEquippedItems(characterID);
+
+        Item primary = equipment.get(HandType.PRIMARY);
+        Item offHand = equipment.get(HandType.OFF_HAND);
 
         switch (item.getHandType()) {
+
             case PRIMARY -> {
-                // Hvis vi har et two-handed våben i forvejen, ryd begge hænder først
-                if (PRIMARY != null && PRIMARY.getHandType() == HandType.TWO_HANDED) {
-                    OFF_HAND = null;
+
+                if (primary != null
+                        && primary.getHandType() == HandType.TWO_HANDED) {
+
+                    offHand = null;
                 }
-                PRIMARY = item;
+
+                primary = item;
             }
+
             case OFF_HAND -> {
-                // Hvis vi har et two-handed våben, kan man ikke tage noget i offhand uden at fjerne det
-                if (PRIMARY != null && PRIMARY.getHandType() == HandType.TWO_HANDED) {
-                    PRIMARY = null;
+
+                if (primary != null
+                        && primary.getHandType() == HandType.TWO_HANDED) {
+
+                    primary = null;
                 }
-                OFF_HAND = item;
+
+                offHand = item;
             }
+
             case TWO_HANDED -> {
-                // Two-handed optager begge hænder, så både primaryHand og offHand opdateres
-                PRIMARY = item;
-                OFF_HAND = item; // Eller sæt offHand = null, alt efter hvordan du viser det i UI
+
+                primary = item;
+                offHand = item;
             }
-            default -> throw new IllegalArgumentException("Dette item kan ikke udstyres i hænderne");
+
+            default -> throw new IllegalArgumentException(
+                    "This item cannot be equipped."
+            );
+        }
+
+        saveHand(HandType.PRIMARY, primary);
+        saveHand(HandType.OFF_HAND, offHand);
+    }
+
+    /**
+     * Gemmer eller fjerner en genstand fra en hånd.
+     */
+    private void saveHand(HandType handSlot, Item item)
+            throws SQLException {
+
+        if (item == null) {
+
+            equipmentRepository.unequipItem(characterID, handSlot);
+
+        } else {
+
+            equipmentRepository.equipItem(
+                    characterID,
+                    handSlot,
+                    item.getId()
+            );
         }
     }
 
     /**
-     * Returnerer genstanden i den primære hånd eller null, hvis hånden er tom.
+     * Fjerner udstyret, hvis genstanden ikke længere findes
+     * i karakterens inventory.
      */
-    public Item getPrimaryHand() {
-        return PRIMARY;
+    public void unequipIfMissingFromInventory(
+            int itemID,
+            InventoryService inventoryService) throws SQLException {
+
+        if (!inventoryService.validateItemExists(itemID)) {
+
+            equipmentRepository.removeItemFromEquipment(
+                    characterID,
+                    itemID
+            );
+        }
     }
 
     /**
-     * Returnerer genstanden i den sekundære hånd eller null, hvis hånden er tom.
+     * Returnerer genstanden i primary-hand.
      */
-    public Item getOffHand() {
-        return OFF_HAND;
+    public Item getPrimaryHand() throws SQLException {
+
+        Map<HandType, Item> equipment =
+                equipmentRepository.getEquippedItems(characterID);
+
+        return equipment.get(HandType.PRIMARY);
+    }
+
+    /**
+     * Returnerer genstanden i off-hand.
+     */
+    public Item getOffHand() throws SQLException {
+
+        Map<HandType, Item> equipment =
+                equipmentRepository.getEquippedItems(characterID);
+
+        return equipment.get(HandType.OFF_HAND);
     }
 }
