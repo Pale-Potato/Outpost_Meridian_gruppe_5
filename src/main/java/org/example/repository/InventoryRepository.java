@@ -363,7 +363,7 @@ public class InventoryRepository {
     public BigDecimal getCurrentWeight(Integer inventoryID) throws SQLException {
 
         String sql = """
-                SELECT SUM(items.weight * inventory_items.quantity) AS totalWeight
+                SELECT COALESCE(SUM(items.weight * inventory_items.quantity), 0.00) AS totalWeight
                 FROM inventory_items
                 JOIN items
                 ON inventory_items.itemID = items.itemID
