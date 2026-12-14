@@ -11,6 +11,10 @@ import java.util.List;
 
 public class InventoryRepository {
 
+    /**
+     * Henter inventaret med indhold og kapacitetsgrænser. Returnerer null, hvis id ikke
+     * findes.
+     */
     public Inventory getInventoryById(Integer inventoryID) throws SQLException {
         String sql = "SELECT * FROM inventory WHERE inventoryID = ?";
         try (Connection connection = DatabaseConnection.getConnection();
@@ -27,6 +31,10 @@ public class InventoryRepository {
         }
     }
 
+    /**
+     * Finder karakterens inventar-id eller returnerer null, hvis karakteren ikke har et
+     * inventar.
+     */
     public Integer getInventoryIdByCharacter(Integer characterID) throws SQLException {
 
         String sql = "SELECT inventoryID FROM inventory WHERE characterID = ?";
@@ -47,6 +55,10 @@ public class InventoryRepository {
         return null;
     }
 
+    /**
+     * Låser det ønskede antal ekstra pladser op, hvis antallet er positivt og maksimum ikke
+     * overskrides.
+     */
     public boolean unlockSlots(Integer inventoryID, int additionalSlots) throws SQLException {
         if (additionalSlots <= 0) {
             return false;
@@ -65,6 +77,9 @@ public class InventoryRepository {
         }
     }
 
+    /**
+     * Gemmer et nyt inventar til karakteren med de angivne grænser for vægt og pladser.
+     */
     public void createInventory(Integer characterID, Inventory inventory) throws SQLException {
 
         String sql = """
@@ -85,6 +100,9 @@ public class InventoryRepository {
     }
 
 
+    /**
+     * Henter karakterens inventar med indhold. Returnerer null, hvis det ikke findes.
+     */
     public Inventory getInventoryByCharacter(Integer characterID) throws SQLException {
 
         String sql = """
@@ -120,6 +138,9 @@ public class InventoryRepository {
     }
 
 
+    /**
+     * Henter inventarets genstande med ét listeelement pr. eksemplar.
+     */
     public List<Item> getInventoryItems(Integer inventoryID) throws SQLException {
 
         String sql = """
@@ -171,6 +192,10 @@ public class InventoryRepository {
     }
 
 
+    /**
+     * Øger antallet af genstanden i databasen eller opretter en post, hvis den ikke allerede
+     * ligger i inventaret.
+     */
     public void addItem(Integer inventoryID, Integer itemID, int quantity) throws SQLException {
 
         String sql = """
@@ -208,6 +233,10 @@ public class InventoryRepository {
     }
 
 
+    /**
+     * Reducerer antallet eller sletter posten, hvis hele beholdningen fjernes. Returnerer om
+     * en post blev ændret.
+     */
     public boolean removeItem(Integer inventoryID, Integer itemID, int quantity) throws SQLException {
 
         int currentQuantity = getItemQuantity(inventoryID, itemID);
@@ -252,6 +281,9 @@ public class InventoryRepository {
     }
 
 
+    /**
+     * Sætter antallet på en eksisterende inventarpost og returnerer, om en post blev ændret.
+     */
     public boolean updateItemQuantity(Integer inventoryID, Integer itemID, int quantity) throws SQLException {
 
         String sql = """
@@ -272,6 +304,10 @@ public class InventoryRepository {
     }
 
 
+    /**
+     * Henter antallet af en bestemt genstand i inventaret. Returnerer nul, hvis den ikke
+     * findes.
+     */
     public int getItemQuantity(Integer inventoryID, Integer itemID) throws SQLException {
 
         String sql = """
@@ -297,6 +333,9 @@ public class InventoryRepository {
         return 0;
     }
 
+    /**
+     * Undersøger, om genstanden har en post i inventaret.
+     */
     public boolean itemIsInInventory(Integer inventoryID, Integer itemID) throws SQLException {
 
         String sql = """
@@ -318,6 +357,9 @@ public class InventoryRepository {
         }
     }
 
+    /**
+     * Returnerer den samlede vægt af alle eksemplarer i inventaret.
+     */
     public BigDecimal getCurrentWeight(Integer inventoryID) throws SQLException {
 
         String sql = """
@@ -345,6 +387,10 @@ public class InventoryRepository {
     }
 
 
+    /**
+     * Tæller pladser i databasen med én plads pr. stabelbar type og én pr. eksemplar af
+     * øvrige genstande.
+     */
     public int getUsedSlots(Integer inventoryID) throws SQLException {
 
         String sql = """
@@ -372,6 +418,10 @@ public class InventoryRepository {
     }
 
 
+    /**
+     * Henter antallet af oplåste pladser fra databasen. Returnerer nul, hvis inventaret ikke
+     * findes.
+     */
     public int getUnlockedSlots(Integer inventoryID) throws SQLException {
 
         String sql = """
@@ -395,6 +445,9 @@ public class InventoryRepository {
 
         return 0;
     }
+    /**
+     * Undersøger, om inventarets id findes i databasen.
+     */
     public boolean inventoryExists(Integer inventoryID) throws SQLException {
         String sql = "SELECT 1 FROM inventory WHERE inventoryID = ?";
 

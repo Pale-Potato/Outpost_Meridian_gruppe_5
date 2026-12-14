@@ -10,6 +10,10 @@ import java.util.List;
 public class ItemRepository {
 
 
+    /**
+     * Gemmer en ny genstand i databasen og markerer den som stabelbar, hvis den implementerer
+     * Stackable.
+     */
     public void createItem(Item item) throws SQLException{
         String sql = """
                 INSERT INTO items (itemName, weight, categoryID, handtypeID, stackable) VALUES (?,?,?,?,?);
@@ -25,6 +29,10 @@ public class ItemRepository {
         }
     }
 
+    /**
+     * Opretter den underklasse af Item, der passer til kategorien, ud fra de indlæste
+     * oplysninger.
+     */
     public Item createItemFromData(
             Integer id,
             String name,
@@ -56,6 +64,9 @@ public class ItemRepository {
 
 
 
+    /**
+     * Henter en genstand fra databasen ud fra dens id. Returnerer null, hvis den ikke findes.
+     */
     public Item getItemById(Integer id) throws SQLException {
 
         String sql = """
@@ -97,6 +108,9 @@ public class ItemRepository {
         return null;
     }
 
+    /**
+     * Henter alle genstandstyper fra databasen.
+     */
     public List<Item> getAllItems() throws SQLException {
 
         String sql = """
@@ -139,6 +153,9 @@ public class ItemRepository {
         return items;
     }
 
+    /**
+     * Opdaterer genstandens oplysninger i databasen og returnerer, om en post blev ændret.
+     */
     public boolean updateItem(Integer id, Item item) throws SQLException {
 
         String sql = """
@@ -167,6 +184,9 @@ public class ItemRepository {
         }
     }
 
+    /**
+     * Sletter genstanden fra databasen og returnerer, om en post blev slettet.
+     */
     public boolean deleteItem(Integer id) throws SQLException {
 
         String sql = """
@@ -183,6 +203,9 @@ public class ItemRepository {
         }
     }
 
+    /**
+     * Undersøger, om genstandens id findes i databasen.
+     */
     public boolean itemExists(Integer id) throws SQLException {
 
         String sql = """
@@ -203,6 +226,9 @@ public class ItemRepository {
         }
     }
 
+    /**
+     * Henter alle genstande i den valgte kategori.
+     */
     public List<Item> getItemByCategory(Category category) throws SQLException {
 
         String sql = """
@@ -248,6 +274,9 @@ public class ItemRepository {
         return items;
     }
 
+    /**
+     * Henter genstande, hvis navn indeholder søgeteksten, ved hjælp af SQL LIKE.
+     */
     public List<Item> getItemByName(String name) throws SQLException {
 
         String sql = """
@@ -293,6 +322,9 @@ public class ItemRepository {
         return items;
     }
 
+    /**
+     * Henter alle registrerede kategorier fra databasen.
+     */
     public List<Category> getAllCategories() throws SQLException {
 
         String sql = """
@@ -322,6 +354,9 @@ public class ItemRepository {
     }
 
 
+    /**
+     * Henter alle registrerede håndtyper fra databasen.
+     */
     public List<HandType> getAllHandTypes() throws SQLException {
 
         String sql = """
@@ -350,6 +385,9 @@ public class ItemRepository {
         return handTypes;
     }
 
+    /**
+     * Finder kategoriens database-id. Kaster SQLException, hvis kategorien ikke findes.
+     */
     public int getCategoryID(Category category) throws SQLException {
 
         String sql = "SELECT categoryID FROM item_categories WHERE categoryName = ?";
@@ -370,6 +408,9 @@ public class ItemRepository {
         }
     }
 
+    /**
+     * Finder håndtypens database-id. Kaster SQLException, hvis håndtypen ikke findes.
+     */
     public int getHandTypeID(HandType handType) throws SQLException {
 
         String sql = "SELECT handTypeID FROM hand_types WHERE handTypeName = ?";
@@ -390,6 +431,10 @@ public class ItemRepository {
         }
     }
 
+    /**
+     * Læser databasens angivelse af, om genstanden kan stables. Returnerer false, hvis den
+     * ikke findes.
+     */
     public boolean isItemStackable(Integer itemID) throws SQLException {
         String sql = "SELECT stackable FROM items WHERE itemID = ?";
 

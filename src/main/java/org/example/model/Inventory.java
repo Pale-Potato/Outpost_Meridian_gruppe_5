@@ -11,6 +11,9 @@ public class Inventory {
     private BigDecimal maxWeight;
     private int unlockedSlots;
 
+    /**
+     * Opretter et inventar med genstande, vægtgrænse og grænser for pladser.
+     */
     public Inventory(List<Item> items, int maxSlots, BigDecimal maxWeight, int unlockedSlots) {
         this.items = items;
         this.maxSlots = maxSlots;
@@ -18,18 +21,30 @@ public class Inventory {
         this.unlockedSlots = unlockedSlots;
     }
 
+    /**
+     * Returnerer listen over genstande i inventaret.
+     */
     public List<Item> getItems() {
         return items;
     }
 
+    /**
+     * Returnerer det maksimale antal pladser, inventaret kan få.
+     */
     public int getMaxSlots() {
         return maxSlots;
     }
 
+    /**
+     * Returnerer inventarets maksimalt tilladte vægt.
+     */
     public BigDecimal getMaxWeight() {
         return maxWeight;
     }
 
+    /**
+     * Returnerer antallet af pladser, der er låst op.
+     */
     public int getUnlockedSlots() {
         return unlockedSlots;
     }

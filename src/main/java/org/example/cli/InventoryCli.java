@@ -20,13 +20,16 @@ public class InventoryCli {
     private final InventoryFacade facade;
 
     /**
-     * Opretter menuen med brugerinput og facaden til inventarets handlinger.
+     * Knytter inventarmenuen til brugerens input og InventoryFacade.
      */
     public InventoryCli(Scanner input, InventoryFacade facade) {
         this.input = input;
         this.facade = facade;
     }
 
+    /**
+     * Viser et spørgsmål og læser brugerens svar uden mellemrum i starten og slutningen.
+     */
     private String ask(String prompt) {
         System.out.print(prompt + ": ");
         return input.nextLine().strip();
@@ -34,6 +37,9 @@ public class InventoryCli {
 
 
 
+    /**
+     * Viser inventarmenuen og udfører spillerens valg, indtil spilleren går tilbage.
+     */
     public void run() {
         while (true) {
             System.out.println("""
@@ -84,6 +90,9 @@ public class InventoryCli {
 
 
 
+    /**
+     * Viser inventarets indhold, samlede vægt og antal brugte pladser.
+     */
     private void showInventory() throws SQLException {
 
         List<Item> items = facade.getInventoryItems();
@@ -113,6 +122,9 @@ public class InventoryCli {
         );
     }
 
+    /**
+     * Læser genstandens id og antal og viser, om genstandene blev tilføjet.
+     */
     private void addItem() throws SQLException {
 
         int itemID = Integer.parseInt(ask("Item ID"));
@@ -127,6 +139,9 @@ public class InventoryCli {
         }
     }
 
+    /**
+     * Læser genstandens id og antal og viser, om genstandene blev fjernet.
+     */
     private void removeItem() throws SQLException {
 
         int itemID = Integer.parseInt(ask("Item ID"));
@@ -141,6 +156,9 @@ public class InventoryCli {
         }
     }
 
+    /**
+     * Læser et navn og viser de genstande i kataloget, der matcher søgningen.
+     */
     private void findItem() throws SQLException {
 
         String search = ask("Enter item name");
@@ -157,6 +175,10 @@ public class InventoryCli {
     }
 
 
+    /**
+     * Lader spilleren vælge en sortering og viser genstandene i karakterens inventar i den
+     * valgte rækkefølge.
+     */
     private void sortItems() throws SQLException {
 
         System.out.println("""
@@ -195,6 +217,9 @@ public class InventoryCli {
     }
 
 
+    /**
+     * Læser genstandens id og beder facaden om at udstyre våbnet.
+     */
     private void equipWeapon() throws SQLException {
 
         int itemID = Integer.parseInt(ask("Weapon ID"));
@@ -204,6 +229,9 @@ public class InventoryCli {
         System.out.println("Weapon equipped.");
     }
 
+    /**
+     * Viser udstyret i hver hånd eller fortæller, at hånden er tom.
+     */
     private void showEquipment() throws SQLException{
 
         System.out.println("\n===== EQUIPMENT =====");
@@ -218,6 +246,9 @@ public class InventoryCli {
                 (offHand == null ? "Empty" : offHand.getName()));
     }
 
+    /**
+     * Spørger efter antallet af ekstra pladser og viser, om de blev låst op.
+     */
     private void unlockSlots() throws SQLException {
 
         int additionalSlots = Integer.parseInt(
@@ -233,6 +264,10 @@ public class InventoryCli {
         }
     }
 
+    /**
+     * Viser inventarets indhold og vægt. Forbrugsgenstande med samme id vises i stabler på
+     * højst fem.
+     */
     private void displayInventoryItems(List<Item> items) {
         Map<Integer, Integer> quantities = new LinkedHashMap<>();
         Map<Integer, Boolean> displayedItems = new LinkedHashMap<>();
@@ -283,6 +318,9 @@ public class InventoryCli {
         }
     }
 
+    /**
+     * Udskriver id, navn, kategori og vægt for hver genstand i listen.
+     */
     private void displayItems(List<Item> items) {
 
         for (Item item : items) {

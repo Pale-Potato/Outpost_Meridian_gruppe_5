@@ -4,12 +4,22 @@ import java.util.ArrayList;
 import java.util.List;
 
 public interface Stackable {
+    /**
+     * Angiver, om flere eksemplarer af genstanden kan dele en plads.
+     */
     boolean stackable();
 
+    /**
+     * Returnerer standardgrænsen på fem eksemplarer pr. stabel.
+     */
     default int getMaxStackSize() {
         return 5;
     }
 
+    /**
+     * Fordeler antallet på stabler og returnerer antallet i hver stabel. Genstande, der ikke
+     * kan stables, får hver sin plads.
+     */
     default List<Integer> calculateStacks(int quantity) {
         List<Integer> stacks = new ArrayList<>();
         if (quantity <= 0) return stacks;

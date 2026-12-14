@@ -12,6 +12,9 @@ import java.util.List;
 
 public class CharacterRepository {
 
+    /**
+     * Henter alle karakterer fra databasen uden at indlæse deres inventarer.
+     */
     public List<Character> getAllCharacters() throws SQLException {
 
         String sql = "SELECT * FROM characters";

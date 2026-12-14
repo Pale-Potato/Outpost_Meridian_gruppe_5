@@ -9,6 +9,10 @@ public class DatabaseConnection {
     private static final String USER = "root";
     private static final String PASSWORD = "";
 
+    /**
+     * Åbner en forbindelse til MySQL-databasen. Den kaldende kode skal lukke forbindelsen
+     * efter brug.
+     */
     public static Connection getConnection() throws SQLException {
         return DriverManager.getConnection(URL, USER, PASSWORD);
     }

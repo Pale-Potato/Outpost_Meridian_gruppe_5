@@ -13,11 +13,16 @@ public class EquipmentRepository {
 
     private final ItemRepository itemRepository;
 
+    /**
+     * Opretter et ItemRepository, der omsætter udstyrsdata til genstande.
+     */
     public EquipmentRepository() {
         this.itemRepository = new ItemRepository();
     }
 
-    //Gemmer et item i karakterens udstyr.
+    /**
+     * Gemmer genstanden i den valgte hånd og erstatter eventuelt tidligere udstyr i hånden.
+     */
     public void equipItem(Integer characterID, HandType handSlot, Integer itemID)
             throws SQLException {
 
@@ -39,7 +44,9 @@ public class EquipmentRepository {
     }
 
 
-    //Henter karakterens udstyr fra databasen.
+    /**
+     * Henter karakterens udstyr og knytter hver genstand til den hånd, den er gemt i.
+     */
     public Map<HandType, Item> getEquippedItems(Integer characterID)
             throws SQLException {
 
@@ -104,7 +111,9 @@ public class EquipmentRepository {
     }
 
 
-    //Fjerner en bestemt genstand fra karakterens udstyr.
+    /**
+     * Fjerner genstanden fra alle de hænder, hvor karakteren har den udstyret.
+     */
     public boolean removeItemFromEquipment(Integer characterID, Integer itemID)
             throws SQLException {
 
@@ -124,7 +133,9 @@ public class EquipmentRepository {
     }
 
 
-    //Fjerner alt udstyr fra en bestemt hånd.
+    /**
+     * Rydder den valgte hånd i databasen og angiver, om der blev fjernet udstyr.
+     */
     public boolean unequipItem(Integer characterID, HandType handSlot)
             throws SQLException {
 

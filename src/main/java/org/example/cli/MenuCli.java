@@ -12,16 +12,25 @@ public class MenuCli {
     private final Scanner input;
     private final InventoryFacade facade;
 
+    /**
+     * Opretter hovedmenuen med brugerinput og adgang til karakterer, inventarer og genstande.
+     */
     public MenuCli(Scanner input, InventoryFacade facade) {
         this.input = input;
         this.facade = facade;
     }
 
+    /**
+     * Viser et spørgsmål og læser brugerens svar uden mellemrum i starten og slutningen.
+     */
     private String ask(String prompt) {
         System.out.print(prompt + ": ");
         return input.nextLine().strip();
     }
 
+    /**
+     * Viser hovedmenuen og behandler brugerens valg, indtil brugeren afslutter.
+     */
     public void run() {
 
         while (true) {
@@ -50,6 +59,10 @@ public class MenuCli {
         }
     }
 
+    /**
+     * Viser karaktererne og åbner inventaret for den valgte karakter. Viser en fejl ved
+     * ugyldigt input.
+     */
     private void chooseCharacter() {
 
         try {
@@ -96,6 +109,10 @@ public class MenuCli {
         }
     }
 
+    /**
+     * Finder karakterens inventar og åbner inventarmenuen med karakterens eksisterende
+     * udstyr.
+     */
     private void openInventory(Character character) {
 
         try {

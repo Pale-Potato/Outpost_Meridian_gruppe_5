@@ -14,6 +14,10 @@ public class EquipmentService {
     private final EquipmentRepository equipmentRepository;
     private final int characterID;
 
+    /**
+     * Knytter udstyrsservicen til en karakter og de opslag, der bruges til at hente og gemme
+     * udstyr.
+     */
     public EquipmentService(
             int characterID,
             ItemService itemService,
@@ -25,7 +29,8 @@ public class EquipmentService {
     }
 
     /**
-     * Henter våbnet, kontrollerer inventory og udstyrer det.
+     * Kontrollerer, at genstanden findes i karakterens inventar og er et våben, før den
+     * udstyres.
      */
     public void equipWeapon(int itemID, InventoryService inventoryService)
             throws SQLException {
@@ -50,7 +55,8 @@ public class EquipmentService {
     }
 
     /**
-     * Udstyrer genstanden efter dens HandType.
+     * Fordeler udstyret mellem hænderne og gemmer begge valg. Et tohåndsvåben optager begge
+     * hænder.
      */
     private void equipItem(Item item) throws SQLException {
 
@@ -106,7 +112,7 @@ public class EquipmentService {
     }
 
     /**
-     * Gemmer eller fjerner en genstand fra en hånd.
+     * Gemmer håndens genstand i databasen eller rydder hånden, hvis genstanden er null.
      */
     private void saveHand(HandType handSlot, Item item)
             throws SQLException {
@@ -126,8 +132,8 @@ public class EquipmentService {
     }
 
     /**
-     * Fjerner udstyret, hvis genstanden ikke længere findes
-     * i karakterens inventory.
+     * Fjerner genstanden fra karakterens hænder, hvis det sidste eksemplar er væk fra
+     * inventaret.
      */
     public void unequipIfMissingFromInventory(
             int itemID,
@@ -143,7 +149,7 @@ public class EquipmentService {
     }
 
     /**
-     * Returnerer genstanden i primary-hand.
+     * Returnerer genstanden i den primære hånd eller null, hvis hånden er tom.
      */
     public Item getPrimaryHand() throws SQLException {
 
@@ -154,7 +160,7 @@ public class EquipmentService {
     }
 
     /**
-     * Returnerer genstanden i off-hand.
+     * Returnerer genstanden i den sekundære hånd eller null, hvis hånden er tom.
      */
     public Item getOffHand() throws SQLException {
 

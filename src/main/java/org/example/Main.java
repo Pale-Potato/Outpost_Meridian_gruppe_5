@@ -12,6 +12,10 @@ import java.util.Scanner;
 
 public class Main {
 
+    /**
+     * Opretter services og facade og starter hovedmenuen. Lukker for input, når menuen
+     * afsluttes.
+     */
     public static void main(String[] args) {
 
         Scanner input = new Scanner(System.in);
